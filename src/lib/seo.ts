@@ -36,7 +36,8 @@ export function ogImageUrl(title: string, path: string, og?: PageMetaInput["og"]
     og?.eyebrow ??
     (path.startsWith("/app") ? "Poridhi app" : path.startsWith("/lab/") ? "Hands-on lab" : path.startsWith("/exam") ? "AI exam" : path.startsWith("/interview") ? "AI interview" : path.startsWith("/quiz") ? "Quiz" : "Poridhi");
   const q = new URLSearchParams({ title, eyebrow, variant });
-  const sub = og?.subtitle ?? description;
+  // The share-card font is Latin only: spell the taka sign out.
+  const sub = (og?.subtitle ?? description)?.replace(/৳\s?/g, "BDT ");
   if (sub) q.set("subtitle", sub.length > 120 ? `${sub.slice(0, 117).trimEnd()}…` : sub);
   return `/og?${q.toString()}`;
 }

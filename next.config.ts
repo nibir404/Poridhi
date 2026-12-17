@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   // Pin the workspace root to this folder (a stray lockfile in the home directory confused Next's detection).
   outputFileTracingRoot: path.join(__dirname),
   poweredByHeader: false,
+  // The share-image route reads fonts and the logo from disk; ship them with the function.
+  outputFileTracingIncludes: {
+    "/og": ["./src/assets/fonts/**/*", "./src/app/icon.png"],
+    "/opengraph-image": ["./src/assets/fonts/**/*", "./src/app/icon.png"],
+    "/twitter-image": ["./src/assets/fonts/**/*", "./src/app/icon.png"],
+  },
   images: { formats: ["image/avif", "image/webp"] },
   async headers() {
     return [
