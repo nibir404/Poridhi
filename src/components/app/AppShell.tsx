@@ -30,14 +30,14 @@ function activeFromPath(path: string): NavKey {
 }
 
 /** Machine pill: shows a running lab/exam so the learner can jump back. */
-export function MachinePill({ label = "Lab 04 · 1h 12m", href = "/lab/users-and-groups", compact }: { label?: string; href?: string; compact?: boolean }) {
+export function MachinePill({ label = "Lab 04 · 1h 12m", href = "/lab/introduction-to-jq?state=terminal", compact }: { label?: string; href?: string; compact?: boolean }) {
   return (
     <Link
       href={href}
       className="group flex h-[30px] items-center gap-2 rounded-full border border-success-line bg-success-tint pr-1.5 pl-3 transition-colors hover:border-success/60"
     >
       <span className="size-1.5 shrink-0 animate-pulse-dot rounded-full bg-success" />
-      {!compact && <span className="text-[12px] text-ink-2">{label}</span>}
+      {!compact && <span className="text-[12px] whitespace-nowrap text-ink-2">{label}</span>}
       <span className="flex h-5 items-center rounded-full bg-success px-2 text-[11px] text-on-success transition-transform group-hover:translate-x-0.5">Back</span>
     </Link>
   );
@@ -74,17 +74,17 @@ export function TabNavbar({
           const on = n.key === current;
           const Icon = n.icon;
           return (
-            <Link key={n.key} href={n.href} className={cn("relative flex h-8 items-center gap-[9px] rounded-[4px] px-3 text-[13px] transition-colors", on ? "text-ink" : "text-ink-3 hover:text-ink-2")}>
+            <Link key={n.key} href={n.href} title={n.label} aria-label={n.label} className={cn("relative flex h-8 items-center gap-[9px] rounded-[4px] px-2.5 text-[13px] whitespace-nowrap transition-colors xl:px-3", on ? "text-ink" : "text-ink-3 hover:text-ink-2")}>
               {on && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-[4px] bg-raised" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
               <Icon className="relative size-[15px]" strokeWidth={1.8} />
-              <span className="relative">{n.label}</span>
+              <span className="relative hidden xl:inline">{n.label}</span>
             </Link>
           );
         })}
         <span className="mx-1.5 h-[18px] w-px bg-line-soft" />
-        <span className="flex h-8 items-center gap-[9px] rounded-[4px] px-3 text-[13px] text-ink-4" title="Coming soon">
+        <span className="flex h-8 items-center gap-[9px] rounded-[4px] px-2.5 text-[13px] whitespace-nowrap text-ink-4 xl:px-3" title="Practice · coming soon">
           <Code2 className="size-[15px]" strokeWidth={1.8} />
-          Practice
+          <span className="hidden xl:inline">Practice</span>
         </span>
       </nav>
 
@@ -93,10 +93,10 @@ export function TabNavbar({
       <div className="flex items-center gap-2.5 pr-1 sm:gap-[14px] sm:pr-2">
         {machine && (
           <>
-            <span className="hidden sm:block">
+            <span className="hidden sm:block lg:hidden 2xl:block">
               <MachinePill label={machineLabel} href={machineHref} />
             </span>
-            <span className="sm:hidden">
+            <span className="sm:hidden lg:block 2xl:hidden">
               <MachinePill compact href={machineHref} />
             </span>
           </>

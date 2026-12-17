@@ -16,7 +16,8 @@ function Inner({ states }: { states: { value: string; label: string }[] }) {
   const path = usePathname();
   const current = params.get("state") ?? states[0]?.value;
   const [open, setOpen] = useState(false);
-  if (states.length < 2) return null;
+  // Hidden for normal visitors. Reviewers can still open it with ?states=1 (states themselves keep working via ?state=).
+  if (states.length < 2 || (params.get("states") !== "1" && process.env.NEXT_PUBLIC_SHOW_STATES !== "1")) return null;
 
   return (
     <div className="fixed right-3 bottom-20 z-[60] flex flex-col items-end gap-2 lg:bottom-5">

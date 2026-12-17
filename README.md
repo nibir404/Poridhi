@@ -8,7 +8,7 @@ npm run dev        # http://localhost:3000
 npm run build && npm run start -- -p 3100
 ```
 
-- Every screen state from the design: add `?state=<name>` or use the floating **States** button.
+- Every screen state from the design: add `?state=<name>`. Add `?states=1` to show the floating **States** switcher (hidden by default).
 - Themes: dark (default) and light, WCAG AA. Toggle in the top bar; saved per browser.
 - Rules for contributors: see `BUILD_GUIDE.md`.
 
