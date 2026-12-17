@@ -51,7 +51,7 @@ export function Card({ className, interactive, ...rest }: React.HTMLAttributes<H
     <div
       className={cn(
         "rounded-[2px] border border-line bg-card",
-        interactive && "transition-[border-color,background-color,transform] duration-200 hover:-translate-y-px hover:border-line-strong",
+        interactive && "transition-[border-color,background-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[0_8px_24px_-12px_var(--c-shadow)] active:scale-[0.995]",
         className,
       )}
       {...rest}

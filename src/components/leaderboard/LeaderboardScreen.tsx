@@ -10,6 +10,7 @@ import { CountUp, Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { Bar, Burst, Modal } from "@/components/streak/primitives";
 import { Toggle } from "@/components/ui";
 import { leaderAround, leaderTop, pointsRules, privacyOptions, weekResult, yourWeek, type LeaderRow } from "@/data/progress";
+import { useToast } from "@/components/feedback/Toaster";
 import { cn } from "@/lib/cn";
 import { useShareLink } from "@/components/shared/useShareLink";
 
@@ -172,6 +173,7 @@ function SideRail() {
 
 function PrivacyPopover({ open, onClose, value, onChange }: { open: boolean; onClose: () => void; value: string; onChange: (v: (typeof privacyOptions)[number]["value"]) => void }) {
   const [visible, setVisible] = useState(true);
+  const toast = useToast();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -212,7 +214,7 @@ function PrivacyPopover({ open, onClose, value, onChange }: { open: boolean; onC
                   role="radio"
                   aria-checked={on}
                   onClick={() => onChange(o.value)}
-                  className={cn("flex items-center gap-3 rounded-[2px] border px-3 py-[10px] text-left transition-colors", on ? "border-accent bg-[var(--c-accent-tint)]" : "border-line hover:border-line-strong hover:bg-raised")}
+                  className={cn("flex items-center gap-3 rounded-[2px] border px-3 py-[10px] text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.99]", on ? "border-accent bg-[var(--c-accent-tint)]" : "border-line hover:border-line-strong hover:bg-raised")}
                 >
                   <span className={cn("size-[14px] shrink-0 rounded-full border-solid transition-all", on ? "border-4 border-accent" : "border-[1.5px] border-[var(--c-ink-4)]")} />
                   <span className="flex grow basis-0 flex-col gap-[2px]">
@@ -228,7 +230,15 @@ function PrivacyPopover({ open, onClose, value, onChange }: { open: boolean; onC
               <span className="text-[13px] leading-4 text-ink">Show me on leaderboards</span>
               <span className="text-[11px] leading-[14px] text-ink-3">Off hides you, you still see your rank</span>
             </div>
-            <Toggle checked={visible} onChange={setVisible} label="Show me on leaderboards" />
+            <Toggle
+              checked={visible}
+              onChange={(v) => {
+                setVisible(v);
+                if (v) toast.success("You're back on leaderboards");
+                else toast.info("Hidden from leaderboards", { description: "You still see your own rank." });
+              }}
+              label="Show me on leaderboards"
+            />
           </div>
         </motion.div>
       )}
@@ -349,7 +359,7 @@ function LeaderInner({ state }: { state: LeaderState }) {
               aria-label="Leaderboard privacy"
               aria-expanded={privacyOpen}
               onClick={() => setPrivacyOpen((v) => !v)}
-              className={cn("flex size-8 shrink-0 items-center justify-center rounded-[4px] border transition-colors", privacyOpen ? "border-line-strong bg-raised" : "border-line hover:border-line-strong hover:bg-raised")}
+              className={cn("flex size-8 shrink-0 items-center justify-center rounded-[4px] border transition-[border-color,background-color,transform] active:scale-90", privacyOpen ? "border-line-strong bg-raised" : "border-line hover:border-line-strong hover:bg-raised")}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={privacyOpen ? "var(--c-ink)" : "var(--c-ink-3)"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
@@ -360,7 +370,7 @@ function LeaderInner({ state }: { state: LeaderState }) {
           </div>
         </Reveal>
         <div className="flex flex-col gap-5 lg:flex-row">
-          <Table shownAs={shownAs} />
+          <Table key={`${scope}-${range}`} shownAs={shownAs} />
           <SideRail />
         </div>
       </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Suspense } from "react";
 import { GroupRoute } from "@/components/browse/RouteViews";
 import { StateSwitcher } from "@/components/dev/StateSwitcher";
@@ -8,7 +9,8 @@ type Props = { params: Promise<{ group: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { group } = await params;
-  return { title: getGroup(group).name };
+  const g = getGroup(group);
+  return pageMeta({ title: g.name, description: `Milestones, modules and progress for the ${g.name} lab group.`, path: `/app/lab-groups/${group}`, noindex: true });
 }
 
 export default async function GroupPage({ params }: Props) {

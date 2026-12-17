@@ -51,14 +51,14 @@ function Row({ row, index, groupSlug }: { row: MilestoneRow; index: number; grou
       </span>
     </>
   );
-  const cls = cn("group flex h-11 w-full items-center gap-3 rounded-[2px] border pr-2 pl-3.5 transition-[border-color,background-color] duration-200", rowTone[row.tone], href && row.tone !== "next" && "hover:border-line-strong hover:bg-raised");
+  const cls = cn("group flex h-11 w-full items-center gap-3 rounded-[2px] border pr-2 pl-3.5 transition-[border-color,background-color] duration-200", rowTone[row.tone], href && row.tone !== "next" && "hover:border-line-strong hover:bg-raised", href && "hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50");
   return (
     <motion.div
       data-no-pan
       initial={{ opacity: 0, x: 14 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.45, ease: EASE, delay: 0.3 + index * 0.06 }}
-      whileHover={href ? { y: -2 } : undefined}
+      whileTap={href ? { scale: 0.99 } : undefined}
     >
       {href ? (
         <Link href={href} className={cls}>

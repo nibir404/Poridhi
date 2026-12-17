@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Moon, Sun, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { RollingText } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
 import { Seg, type SegStatus } from "./parts";
 
@@ -82,7 +83,7 @@ export function QuizTopBar({
         ))}
       </div>
       <div className="shrink-0 font-mono text-[12px] leading-4 text-ink-3 tabular-nums" aria-live="polite">
-        {counter}
+        <RollingText value={counter} />
       </div>
     </>
   );

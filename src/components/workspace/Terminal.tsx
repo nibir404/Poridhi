@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
@@ -50,6 +51,9 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
   const [history, setHistory] = useState<string[]>([]);
   const [hIdx, setHIdx] = useState(-1);
   const [focused, setFocused] = useState(false);
+  const [echo, setEcho] = useState(0);
+  /** Lines at index >= baseline arrived after mount and get the slide-in. */
+  const baseline = useRef(animate ? 0 : script.length);
   const input = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -90,7 +94,9 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
     const next: TermLine[] = [{ kind: "cmd", text: raw }];
     if (cmd) setHistory((h) => [...h, cmd]);
     setHIdx(-1);
+    setEcho((n) => n + 1);
     if (cmd === "clear") {
+      baseline.current = 0;
       setLines([]);
       return;
     }
@@ -131,6 +137,7 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
       }
     } else if (e.key === "l" && e.ctrlKey) {
       e.preventDefault();
+      baseline.current = 0;
       setLines([]);
     } else if (e.key === "c" && e.ctrlKey) {
       e.preventDefault();
@@ -168,7 +175,13 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
     >
       <div className={cn("flex flex-col transition-opacity duration-500", size === "md" && "gap-[6px]", dim && "opacity-40")}>
         {lines.map((l, i) => (
-          <div key={i} className={cn(text, "whitespace-pre-wrap", l.kind === "cmd" ? "text-ink" : l.kind === "err" ? "text-danger" : "text-ink-3")}>
+          <motion.div
+            key={i}
+            initial={i >= baseline.current ? { opacity: 0, y: l.kind === "cmd" ? 0 : 4 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1], delay: l.kind === "cmd" ? 0 : 0.04 }}
+            className={cn(text, "whitespace-pre-wrap", l.kind === "cmd" ? "text-ink" : l.kind === "err" ? "text-danger" : "text-ink-3")}
+          >
             {l.kind === "cmd" ? (
               <>
                 <Prompt user={user} host={host} /> {l.text}
@@ -176,7 +189,7 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
             ) : (
               l.text
             )}
-          </div>
+          </motion.div>
         ))}
         {typingLine?.kind === "cmd" && typing && (
           <div className={cn(text, "whitespace-pre-wrap text-ink")}>
@@ -186,8 +199,26 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
         )}
         {!busy && (
           <div className={cn(text, "relative whitespace-pre-wrap text-ink")}>
-            <Prompt user={user} host={host} /> {value}
-            {!disabled && <span aria-hidden className={cn("ml-px inline-block h-[1.05em] w-[0.6em] translate-y-[2px]", focused ? "animate-[blink_1.1s_steps(1)_infinite] bg-ink" : "border border-ink-3")} />}
+            {/* Echo ripple: a soft band sweeps the prompt line on Enter. */}
+            <AnimatePresence>
+              {echo > 0 && (
+                <motion.span
+                  key={echo}
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 -left-2 right-0 rounded-[2px] bg-[linear-gradient(90deg,color-mix(in_srgb,var(--c-success)_14%,transparent),transparent_70%)]"
+                  initial={{ opacity: 1, scaleX: 0.2 }}
+                  animate={{ opacity: 0, scaleX: 1 }}
+                  exit={{ opacity: 0 }}
+                  style={{ originX: 0 }}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                />
+              )}
+            </AnimatePresence>
+            <span className={cn("relative transition-[text-shadow,filter] duration-300", focused && "[text-shadow:0_0_10px_color-mix(in_srgb,var(--c-success)_45%,transparent)]")}>
+              <Prompt user={user} host={host} />
+            </span>{" "}
+            <span className="relative">{value}</span>
+            {!disabled && <span aria-hidden className={cn("relative ml-px inline-block h-[1.05em] w-[0.6em] translate-y-[2px]", focused ? "animate-[blink_1.1s_steps(1)_infinite] bg-ink" : "border border-ink-3")} />}
             <input
               ref={input}
               value={value}

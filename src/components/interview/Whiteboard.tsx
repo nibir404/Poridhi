@@ -93,6 +93,13 @@ export function Whiteboard({ floating, terminalButton = true, onTerminal, dimmed
   const [past, setPast] = useState<Snapshot[]>([]);
   const [future, setFuture] = useState<Snapshot[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  /** Node currently being dragged — lifts with a shadow, settles with a spring on drop. */
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setEntered(true), 1200);
+    return () => clearTimeout(t);
+  }, []);
   const [arrowFrom, setArrowFrom] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Pt[] | null>(null);
@@ -245,6 +252,7 @@ export function Whiteboard({ floating, terminalButton = true, onTerminal, dimmed
     setSelected(n.id);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { kind: "node", id: n.id, start: { x: e.clientX, y: e.clientY }, origin: { x: n.x, y: n.y }, moved: false, before: doc };
+    setDragId(n.id);
   };
 
   const onMove = (e: React.PointerEvent) => {
@@ -274,7 +282,11 @@ export function Whiteboard({ floating, terminalButton = true, onTerminal, dimmed
       commit({ ...doc, strokes: [...doc.strokes, { id: nid("s"), points: draft }] }, d.before);
     }
     if (d.kind === "pen") setDraft(null);
+    if (d.kind === "node") setDragId(null);
     if (d.kind === "node" && d.moved) {
+      /* Snap to the half-grid (11px) so boxes line up; the spring settle is the feedback. */
+      const snap = (v: number) => Math.round(v / 11) * 11;
+      setDoc((cur) => ({ ...cur, nodes: cur.nodes.map((n) => (n.id === d.id ? { ...n, x: snap(n.x), y: snap(n.y) } : n)) }));
       setPast((p) => [...p.slice(-40), d.before]);
       setFuture([]);
     }
@@ -374,8 +386,8 @@ export function Whiteboard({ floating, terminalButton = true, onTerminal, dimmed
             <motion.div
               key={n.id}
               initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i < boardNodes.length ? 0.05 + i * 0.08 : 0, type: "spring", stiffness: 420, damping: 30 }}
+              animate={{ opacity: 1, scale: dragId === n.id ? 1.03 : 1, boxShadow: dragId === n.id ? "0 14px 32px rgba(0,0,0,0.45)" : "0 0 0 rgba(0,0,0,0)" }}
+              transition={{ delay: i < boardNodes.length && !entered ? 0.05 + i * 0.08 : 0, type: "spring", stiffness: 420, damping: dragId === n.id ? 30 : 18 }}
               onPointerDown={(e) => onNodeDown(e, n)}
               onDoubleClick={(e) => {
                 e.stopPropagation();

@@ -2,10 +2,11 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronLeft, ChevronRight, Lock, Play } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { AnimatedNumber, Bump, Burst, StatusGlyph, useShake } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
 import { examRules, singleTask, steps, type Check as CheckT } from "@/data/exam";
-import { CheckMark, CrossMark, EASE, Spinner, StepGlyph, StepTile, Todo, stepBar } from "./parts";
+import { EASE, Spinner, StepGlyph, StepTile, Todo, stepBar } from "./parts";
 
 export type CheckStatus = "pending" | "running" | "pass" | "fail";
 export type RunState = { status: "idle" | "running" | "done"; results: CheckStatus[]; ranAt: number | null };
@@ -33,11 +34,11 @@ export function StepStrip({ step, done, onStep }: { step: number; done: boolean[
             </motion.span>
           </AnimatePresence>
         </div>
-        <button aria-label="Previous step" disabled={step === 0} onClick={() => onStep(step - 1)} className="flex size-8 items-center justify-center rounded-[4px] border border-line text-ink-2 transition-colors hover:border-line-strong hover:bg-raised disabled:opacity-40">
-          <ChevronLeft className="size-3" strokeWidth={2.4} />
+        <button aria-label="Previous step" disabled={step === 0} onClick={() => onStep(step - 1)} className="group/prev flex size-8 items-center justify-center rounded-[4px] border border-line text-ink-2 transition-colors hover:border-line-strong hover:bg-raised disabled:opacity-40">
+          <ChevronLeft className="size-3 transition-transform duration-150 group-hover/prev:-translate-x-px" strokeWidth={2.4} />
         </button>
-        <button aria-label="Next step" disabled={step === steps.length - 1} onClick={() => onStep(step + 1)} className="flex size-8 items-center justify-center rounded-[4px] border border-line text-ink-2 transition-colors hover:border-line-strong hover:bg-raised disabled:opacity-40">
-          <ChevronRight className="size-3" strokeWidth={2.4} />
+        <button aria-label="Next step" disabled={step === steps.length - 1} onClick={() => onStep(step + 1)} className="group/next flex size-8 items-center justify-center rounded-[4px] border border-line text-ink-2 transition-colors hover:border-line-strong hover:bg-raised disabled:opacity-40">
+          <ChevronRight className="size-3 transition-transform duration-150 group-hover/next:translate-x-px" strokeWidth={2.4} />
         </button>
       </div>
       <div className="flex gap-[6px]">
@@ -96,6 +97,18 @@ export function TaskPanel({
   const step = multiStep !== null ? steps[multiStep] : null;
   const allPass = hasRun && run.status === "done" && passed === total;
 
+  /* Celebrate a clean run, nudge a failing one (only on running → done). */
+  const [fire, setFire] = useState(0);
+  const [shakeCtl, shake] = useShake();
+  const prevStatus = useRef(run.status);
+  useEffect(() => {
+    if (prevStatus.current === "running" && run.status === "done") {
+      if (passed === total) setFire((n) => n + 1);
+      else shake();
+    }
+    prevStatus.current = run.status;
+  }, [run.status, passed, total, shake]);
+
   const tabs: { v: PanelTab; label: string; count?: string }[] = [
     { v: "task", label: "Task" },
     { v: "checks", label: "Checks", count: `${hasRun ? passed : 0}/${total}` },
@@ -113,7 +126,9 @@ export function TaskPanel({
               {on && <motion.span layoutId={`ptab-${id}`} className="absolute inset-0 rounded-[2px] bg-raised" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
               <span className="relative">{t.label}</span>
               {t.count && (
-                <span className={cn("relative font-mono text-[10px] leading-3", !hasRun ? "text-ink-3" : allPass ? "text-success" : run.status === "running" ? "text-accent" : "text-danger")}>{t.count}</span>
+                <Bump k={t.count} className="relative">
+                  <span className={cn("font-mono text-[10px] leading-3 transition-colors", !hasRun ? "text-ink-3" : allPass ? "text-success" : run.status === "running" ? "text-accent" : "text-danger")}>{t.count}</span>
+                </Bump>
               )}
             </button>
           );
@@ -143,13 +158,17 @@ export function TaskPanel({
                 </div>
                 <div className="flex flex-col gap-[10px]">
                   <span className="text-[11px] leading-[14px] font-semibold tracking-[0.06em] text-ink-3">YOU&apos;RE DONE WHEN</span>
-                  <button onClick={onRun} className="group flex items-center gap-[10px] rounded-[2px] border border-line bg-card px-3 py-[10px] text-left transition-colors hover:border-line-strong hover:bg-raised">
-                    {run.status === "running" ? <Spinner className="size-3" /> : <Play className="size-3 fill-ink-2 text-ink-2 transition-transform group-hover:scale-110" />}
+                  <motion.button whileTap={{ scale: 0.99 }} onClick={onRun} className="group flex items-center gap-[10px] rounded-[2px] border border-line bg-card px-3 py-[10px] text-left transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span key={run.status === "running" ? "r" : "p"} className="flex" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: 0.14 }}>
+                        {run.status === "running" ? <Spinner className="size-3" /> : <Play className="size-3 fill-ink-2 text-ink-2 transition-transform group-hover:scale-110" />}
+                      </motion.span>
+                    </AnimatePresence>
                     <span className="flex-1 text-[13px] leading-4 text-ink">Run checks shows {total} / {total}</span>
                     <motion.span key={`${passed}-${run.status}`} initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} className={cn("font-mono text-[12px] leading-4", !hasRun ? "text-ink-3" : allPass ? "text-success" : "text-warning")}>
                       {!hasRun ? "not run yet" : run.status === "running" ? "running…" : allPass ? `${total} / ${total} ✓` : `${passed} / ${total} now`}
                     </motion.span>
-                  </button>
+                  </motion.button>
                   {!step && <p className="text-[12px] leading-[18px] text-ink-3">4 more checks run when you submit, so test it on the machine — not just in the file.</p>}
                 </div>
                 {!step && (
@@ -165,12 +184,21 @@ export function TaskPanel({
 
             {tab === "checks" && (
               <div className="flex flex-col gap-[14px] px-5 py-5 sm:px-[22px]">
-                <div className="flex items-center justify-between">
+                <motion.div animate={shakeCtl} className="relative flex items-center justify-between">
+                  <Burst fire={fire} radius={70} count={18} className="justify-start pl-10" />
                   <span className="text-[16px] leading-5 font-medium text-ink">
-                    {!hasRun ? `${total} checks` : run.status === "running" ? "Running checks…" : `${passed} of ${total} checks pass`}
+                    {!hasRun ? (
+                      `${total} checks`
+                    ) : run.status === "running" ? (
+                      "Running checks…"
+                    ) : (
+                      <>
+                        <AnimatedNumber value={passed} duration={0.35} className={cn("transition-colors", allPass && "text-success")} /> of {total} checks pass
+                      </>
+                    )}
                   </span>
                   <span className="text-[12px] leading-4 text-ink-3">{run.status === "running" ? "live machine" : hasRun ? "ran just now" : "not run yet"}</span>
-                </div>
+                </motion.div>
                 {multiStep === null && (
                   <div className="flex h-[6px] gap-[2px] overflow-hidden rounded-[3px] bg-line-strong">
                     {run.results.map((r, i) => (
@@ -178,7 +206,8 @@ export function TaskPanel({
                         key={i}
                         className={cn("h-full flex-1 rounded-[3px]", r === "pass" ? "bg-success" : r === "fail" ? "bg-danger" : r === "running" ? "bg-accent/60" : "bg-transparent")}
                         initial={false}
-                        animate={{ opacity: r === "pending" ? 0 : 1 }}
+                        animate={{ opacity: r === "pending" ? 0 : 1, scaleY: r === "running" ? [1, 0.6, 1] : 1 }}
+                        transition={r === "running" ? { scaleY: { duration: 0.6, repeat: Infinity }, opacity: { duration: 0.2 } } : { duration: 0.25 }}
                       />
                     ))}
                   </div>
@@ -222,12 +251,7 @@ function CheckRow({ check, status }: { check: CheckT; status: CheckStatus }) {
   return (
     <motion.li layout className={cn("flex flex-col gap-2 border-b border-line px-3 py-[11px] transition-colors duration-300 last:border-b-0", failed && "bg-danger/5", status === "running" && "bg-raised")}>
       <div className="flex items-center gap-[10px]">
-        <span className="flex size-[14px] items-center justify-center">
-          {status === "pass" && <CheckMark className="size-[14px]" />}
-          {status === "fail" && <CrossMark className="size-[14px]" />}
-          {status === "running" && <Spinner className="size-[14px]" />}
-          {status === "pending" && <span className="size-[7px] rounded-full bg-line-strong" />}
-        </span>
+        <StatusGlyph status={status === "pending" ? "idle" : status} size={14} />
         <span className={cn("flex-1 text-[13px] leading-4", status === "pending" ? "text-ink-3" : "text-ink")}>{check.name}</span>
         {failed && check.output && (
           <button onClick={() => setOpen((o) => !o)} className="text-[11px] leading-[14px] text-accent underline-offset-4 hover:underline">

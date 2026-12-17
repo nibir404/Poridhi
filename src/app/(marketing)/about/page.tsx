@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -9,7 +10,7 @@ import { Reveal, Spotlight, Stagger, StaggerItem } from "@/components/motion";
 import { aboutStats, audiences, positioning, principles, team, timeline } from "@/data/marketing";
 import { cn } from "@/lib/cn";
 
-export const metadata: Metadata = { title: "About", description: "Infrastructure, learned on a real machine. A hands-on lab platform from Dhaka." };
+export const metadata: Metadata = pageMeta({ title: "About", description: "Infrastructure, learned on a real machine. Poridhi is a hands-on lab platform from Dhaka for DevOps, cloud and systems engineers.", path: "/about" });
 
 export default function AboutPage() {
   return (

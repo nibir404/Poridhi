@@ -1,16 +1,28 @@
 "use client";
 
-import { animate, motion, useInView, useReducedMotion } from "framer-motion";
+import { AnimatePresence, animate, motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Check, Mic, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useToast } from "@/components/feedback/Toaster";
 import { Button } from "@/components/ui";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
+import { Burst } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
 import { exam, gradingSteps, resultFailed, resultMulti, resultPassed, type Breakdown } from "@/data/exam";
 import { CheckMark, EASE, EmptyDot, Rich, Spinner, StepTile, useGoState } from "./parts";
 
 const toneBar = { success: "bg-success", warning: "bg-warning", danger: "bg-danger" };
+
+/* Fires a small particle burst once, after the score ring has filled. */
+function DelayedBurst({ delay }: { delay: number }) {
+  const [fire, setFire] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setFire(1), delay);
+    return () => clearTimeout(t);
+  }, [delay]);
+  return <Burst fire={fire} radius={76} count={18} />;
+}
 
 /* ------------------------------- Score ring ------------------------------- */
 
@@ -73,6 +85,7 @@ export function ExamResult({ kind }: { kind: "passed" | "not-passed" | "multi" }
   const d = kind === "passed" ? resultPassed : kind === "not-passed" ? resultFailed : resultMulti;
   const passed = kind !== "not-passed";
   const [reminded, setReminded] = useState(false);
+  const toast = useToast();
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 md:-mt-2">
@@ -84,7 +97,10 @@ export function ExamResult({ kind }: { kind: "passed" | "not-passed" | "multi" }
       {/* Hero */}
       <Reveal className="flex flex-col gap-5 rounded-[2px] border border-line bg-card p-5 sm:flex-row sm:p-6 sm:items-center sm:gap-7">
         <div className="flex items-center gap-5 sm:contents">
-          <ScoreRing score={d.score} tone={passed ? "success" : "danger"} />
+          <span className="relative inline-flex">
+            <ScoreRing score={d.score} tone={passed ? "success" : "danger"} />
+            {passed && <DelayedBurst delay={1600} />}
+          </span>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <motion.span
@@ -167,16 +183,24 @@ export function ExamResult({ kind }: { kind: "passed" | "not-passed" | "multi" }
           <span className="text-[13px] leading-[18px] text-ink">{d.banner.text}</span>
         </div>
         <button
-          onClick={() => !passed && setReminded(true)}
+          onClick={() => {
+            if (passed || reminded) return;
+            setReminded(true);
+            toast.success("Reminder set", { description: "We'll nudge you when your retake opens." });
+          }}
           className="flex items-center gap-1.5 self-start pl-[30px] text-[13px] leading-4 text-accent underline-offset-4 hover:underline sm:self-auto sm:pl-0"
         >
-          {reminded ? (
-            <>
-              <Check className="size-3.5" /> Reminder set
-            </>
-          ) : (
-            d.banner.action
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span key={reminded ? "y" : "n"} className="flex items-center gap-1.5" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
+              {reminded ? (
+                <>
+                  <Check className="size-3.5" /> Reminder set
+                </>
+              ) : (
+                d.banner.action
+              )}
+            </motion.span>
+          </AnimatePresence>
         </button>
       </Reveal>
     </div>

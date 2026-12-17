@@ -272,7 +272,7 @@ function LabMock({ step, play }: { step: number; play: boolean }) {
       {/* Top bar */}
       <div className="flex h-[44px] shrink-0 items-center justify-between gap-3 border-b border-line-strong bg-[var(--c-terminal)] pr-2 pl-4">
         <div className="flex min-w-0 items-center gap-[20px]">
-          <Image src="/assets/logo.png" alt="" width={96} height={16} className="hidden h-4 w-[96px] sm:block" />
+          <Image src="/assets/logo.png" alt="Poridhi" width={96} height={16} className="hidden h-4 w-[96px] sm:block" />
           <div className="hidden h-[20px] w-px shrink-0 bg-line-strong sm:block" />
           <div className="flex min-w-0 items-center gap-2 text-[13px] leading-4">
             <span className="hidden text-ink-3 md:inline">Linux For DevOps</span>

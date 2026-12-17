@@ -80,13 +80,18 @@ export function Billing({ initialCancelOpen = false, initialCancelled = false }:
               <span className="col-span-1 font-mono text-[12px] leading-4 text-ink-3 sm:w-[120px] sm:shrink-0">{inv.date}</span>
               <span className="col-start-1 row-start-2 text-[13px] leading-4 text-ink sm:flex-1">{inv.item}</span>
               <span className="row-span-2 font-mono text-[12px] leading-4 text-ink">{inv.amount}</span>
-              <button
+              <motion.button
+                whileTap={{ scale: 0.9 }}
                 onClick={() => { setGot(inv.date); setToast(`Invoice ${inv.date} downloaded`); }}
                 aria-label={`Download invoice ${inv.date}`}
-                className="row-span-2 flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-line text-ink-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-ink"
+                className="group/dl row-span-2 flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-line text-ink-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-ink"
               >
-                {got === inv.date ? <Check className="size-3.5 text-success" /> : <Download className="size-3.5" strokeWidth={1.8} />}
-              </button>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span key={got === inv.date ? "y" : "n"} className="flex" initial={{ opacity: 0, scale: 0.5, y: got === inv.date ? 0 : -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.5, y: 4 }} transition={{ type: "spring", stiffness: 600, damping: 30 }}>
+                    {got === inv.date ? <Check className="size-3.5 text-success" /> : <Download className="size-3.5 transition-transform duration-150 group-hover/dl:translate-y-px" strokeWidth={1.8} />}
+                  </motion.span>
+                </AnimatePresence>
+              </motion.button>
             </StaggerItem>
           ))}
         </Stagger>

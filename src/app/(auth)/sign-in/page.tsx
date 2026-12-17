@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Suspense } from "react";
 import { StateSwitcher } from "@/components/dev/StateSwitcher";
 import { AuthBackdrop } from "@/components/marketing-pages/AuthBackdrop";
 import { SignInView } from "@/components/marketing-pages/SignInView";
 
-export const metadata: Metadata = { title: "Sign in", description: "Sign in to launch your lab. No password." };
+export const metadata: Metadata = pageMeta({ title: "Sign in", description: "Sign in to Poridhi with a one-time email link and launch your lab. No password.", path: "/sign-in", noindex: true });
 
 export default function SignInPage() {
   return (

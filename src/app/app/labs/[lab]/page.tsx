@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { LabDetails } from "@/components/browse/LabDetails";
@@ -9,7 +10,8 @@ type Props = { params: Promise<{ lab: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lab } = await params;
-  return { title: getLabDetail(lab).title };
+  const l = getLabDetail(lab);
+  return pageMeta({ title: l.title, description: `Lab details for ${l.title}: what you will build, steps and requirements.`, path: `/app/labs/${lab}`, noindex: true });
 }
 
 export default async function LabPage({ params }: Props) {

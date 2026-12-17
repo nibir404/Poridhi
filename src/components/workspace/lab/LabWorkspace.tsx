@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useScreenState } from "@/components/dev/StateSwitcher";
+import { useToast } from "@/components/feedback/Toaster";
 import { Button, Segmented } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { getLab, guide, terminalCommands, terminalScript, type Lab, type LabState } from "@/data/lab";
@@ -15,7 +16,7 @@ import { WorkspaceTabs, StatusDot, type WsTab } from "../WorkspaceTabs";
 import { ThemeToggle, TimerPill, WorkspaceTopBar, formatLeft, useCountdown } from "../WorkspaceTopBar";
 import { IconCloud, IconNetwork, IconPanel, IconPower, IconTerminal, PukuLogo } from "../icons";
 import { DatabasesDialog, EndSessionDialog, IamTokenDialog, LabPassedDialog, LoadBalancerDialog, MachineDetailsDialog } from "./Dialogs";
-import { CheckResults, CloudTray, MiniToast, NewTabMenu, ReconnectBanner, SessionToast, type NewTabKind } from "./Overlays";
+import { CheckResults, CloudTray, NewTabMenu, ReconnectBanner, SessionToast, type NewTabKind } from "./Overlays";
 import { CloudConsolePane, EditorAiPane, EditorFilesPane, PreviewPane, StatusBar } from "./Panes";
 import { ActivatingPane, LockedPane, ReadyPane } from "./StatePanes";
 
@@ -110,6 +111,8 @@ export function LabWorkspace({ id }: { id: string }) {
 
 function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
   const router = useRouter();
+  const toast = useToast();
+  const setMini = useCallback((text: string) => void toast.success(text), [toast]);
   const init = useMemo(() => preset(state), [state]);
   const [phase, setPhase] = useState<Phase>(init.phase);
   const [tabs, setTabs] = useState<Tab[]>(init.tabs);
@@ -122,7 +125,6 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
   const [toastDismissed, setToastDismissed] = useState(false);
   const [lost, setLost] = useState(init.lost);
   const [attempt, setAttempt] = useState(2);
-  const [mini, setMini] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"guide" | "work">(init.phase === "locked" ? "guide" : "work");
   const [guideHidden, setGuideHidden] = useState(false);
   const [guideExpanded, setGuideExpanded] = useState(false);
@@ -152,7 +154,6 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
   }, [lost, attempt]);
 
   const closeOverlay = useCallback(() => setOverlay(null), []);
-  const clearMini = useCallback(() => setMini(null), []);
   const activeTab = tabs.find((t) => t.id === active) ?? tabs[0];
 
   const ensureTab = (tab: Tab) => {
@@ -430,7 +431,6 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
           setToastDismissed(true);
         }}
       />
-      <MiniToast text={mini} onDone={clearMini} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Cloud, HelpCircle, MoreHorizontal, PanelLeft, Pencil, Play } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Segmented } from "@/components/ui";
+import { RollingText } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
 import { singleChecks, stepChecks, steps, type Check } from "@/data/exam";
 import { ExamContext } from "./ExamBoot";
@@ -268,10 +269,14 @@ export function ExamWorkspace({ screen, multi = false }: { screen: string; multi
             <motion.span animate={lowTime && left > 0 ? { scale: [1, 1.15, 1] } : {}} transition={{ repeat: Infinity, duration: 1 }}>
               <TimerIcon className={cn("size-3.5", lowTime ? "text-warning" : "text-success")} />
             </motion.span>
-            <span className={cn("font-mono text-[12px] leading-4 tabular-nums", lowTime ? "text-warning" : "text-ink")}>{fmtClock(left)}</span>
+            <RollingText value={fmtClock(left)} className={cn("font-mono text-[12px] leading-4 transition-colors", lowTime ? "text-warning" : "text-ink")} />
           </div>
           <Button variant="secondary" onClick={runChecks} disabled={frozen} className="gap-[6px] border-line bg-transparent text-ink max-sm:w-8 max-sm:px-0" aria-label="Run checks">
-            {run.status === "running" ? <Spinner className="size-3" /> : <Play className="size-3 fill-ink text-ink" />}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span key={run.status === "running" ? "r" : "p"} className="flex" initial={{ opacity: 0, scale: 0.6, rotate: -45 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: 0.15 }}>
+                {run.status === "running" ? <Spinner className="size-3" /> : <Play className="size-3 fill-ink text-ink" />}
+              </motion.span>
+            </AnimatePresence>
             <span className="max-sm:hidden">Run checks</span>
           </Button>
           <Button variant="primary" disabled={frozen} className="px-[14px]" onClick={() => setDialog(multi ? "submit-multi" : "submit")}>
@@ -299,9 +304,9 @@ export function ExamWorkspace({ screen, multi = false }: { screen: string; multi
                   if (r.k === "board") setView((v) => (v === "board" ? "code" : "board"));
                   if (r.k === "task") setView((v) => (v === "board" ? "code" : v));
                 }}
-                className={cn("relative flex size-10 items-center justify-center rounded-[2px] transition-colors", r.on || (r.k === "chat" && chat) ? "text-accent" : "text-ink-3 hover:bg-raised hover:text-ink-2")}
+                className={cn("relative flex size-10 items-center justify-center rounded-[2px] transition-colors active:scale-95", r.on || (r.k === "chat" && chat) ? "text-accent" : "text-ink-3 hover:bg-raised hover:text-ink-2")}
               >
-                {(r.on || (r.k === "chat" && chat)) && <motion.span layoutId={`rail-${r.k}`} className="absolute inset-0 rounded-[2px] bg-on-accent" />}
+                {(r.on || (r.k === "chat" && chat)) && <motion.span layoutId={`rail-${r.k}`} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 34 }} className="absolute inset-0 rounded-[2px] bg-on-accent" />}
                 {r.I ? <r.I className="relative size-[18px]" strokeWidth={2} /> : <PukuMark className="relative h-[18px] w-[14px]" />}
               </button>
             ))}

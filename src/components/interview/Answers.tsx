@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useToast } from "@/components/feedback/Toaster";
 import { cn } from "@/lib/cn";
 import { answerList, fmtClock, stageTotals, type AnswerAttempt } from "@/data/interview";
 import { Btn, I, Kicker, TextLink, useStateHref } from "./parts";
@@ -113,6 +114,11 @@ function Attempt({ a, first }: { a: AnswerAttempt; first: boolean }) {
 /** I15 · Your answers + board. Full-bleed inside the app window. */
 export function Answers() {
   const href = useStateHref();
+  const toast = useToast();
+  const askReview = () => {
+    setReview(true);
+    toast.success("Human review requested", { description: "A reviewer replies within 2 days." });
+  };
   const [active, setActive] = useState(answerList[0].id);
   const [review, setReview] = useState(false);
   const q = answerList.find((a) => a.id === active)!;
@@ -127,7 +133,11 @@ export function Answers() {
         <span className="rounded-[2px] bg-[color-mix(in_srgb,_var(--c-success)_14%,_transparent)] px-2 py-[2px] font-mono text-[11px] leading-[14px] whitespace-pre text-success">78 / 100 · PASSED</span>
         <span className="hidden grow basis-0 sm:block" />
         <span className="hidden text-[12px] leading-4 text-ink-3 md:inline">15 answers · board saved</span>
-        <Btn kind="outline" className="ml-auto px-3 text-[13px] sm:ml-0">
+        <Btn
+          kind="outline"
+          className="ml-auto px-3 text-[13px] sm:ml-0"
+          onClick={() => void toast.promise(new Promise((r) => setTimeout(r, 900)), { loading: "Preparing transcript…", success: "Transcript downloaded", error: "Couldn't prepare the transcript" })}
+        >
           Download transcript
         </Btn>
       </header>
@@ -162,7 +172,7 @@ export function Answers() {
               </div>
             ))}
             <div className="grow basis-0" />
-            <HumanReview done={review} onAsk={() => setReview(true)} />
+            <HumanReview done={review} onAsk={askReview} />
           </div>
         </aside>
 
@@ -175,7 +185,7 @@ export function Answers() {
             </motion.div>
           </AnimatePresence>
           <div className="mt-4 lg:hidden">
-            <HumanReview done={review} onAsk={() => setReview(true)} />
+            <HumanReview done={review} onAsk={askReview} />
           </div>
         </main>
       </div>

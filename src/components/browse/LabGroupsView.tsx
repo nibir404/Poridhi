@@ -11,6 +11,7 @@ import { ThumbArt } from "./logos";
 import { ChipRow, EmptyState, SearchField, SideRail, ThinBar } from "./parts";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const MotionLink = motion.create(Link);
 
 export type GroupsState = "default" | "new-learner" | "no-results";
 
@@ -25,8 +26,8 @@ function GroupCard({ g, index, enrolled }: { g: LabGroup; index: number; enrolle
       transition={{ duration: 0.45, ease: EASE, delay: Math.min(index, 8) * 0.05 }}
       className="h-full"
     >
-      <Link href={href} className="group block h-full rounded-[2px] focus-visible:outline-offset-4">
-        <Spotlight className="flex h-full flex-col rounded-[2px] border border-line bg-card transition-[border-color,transform,box-shadow] duration-300 group-hover:-translate-y-0.5 group-hover:border-line-strong group-hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.8)]">
+      <MotionLink href={href} whileTap={{ scale: 0.99 }} transition={{ type: "spring", stiffness: 500, damping: 34 }} className="group block h-full rounded-[2px] focus-visible:outline-offset-4">
+        <Spotlight className="flex h-full flex-col rounded-[2px] border border-line bg-card transition-[border-color,box-shadow] duration-300 group-hover:border-line-strong group-hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.8)]">
           <ThumbArt thumb={g.thumb} className={enrolled ? "h-[140px]" : "h-[120px]"} />
           <div className="flex grow flex-col justify-between gap-[14px] p-[18px]">
             <div className="flex flex-col gap-1.5">
@@ -55,7 +56,7 @@ function GroupCard({ g, index, enrolled }: { g: LabGroup; index: number; enrolle
             </span>
           </div>
         </Spotlight>
-      </Link>
+      </MotionLink>
     </motion.div>
   );
 }

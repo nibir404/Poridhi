@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera, Check, Loader2 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Button, Toggle } from "@/components/ui";
 import { Reveal } from "@/components/motion";
@@ -11,6 +11,22 @@ import { cn } from "@/lib/cn";
 import { Toast } from "./primitives";
 
 type FormState = typeof profileForm;
+
+/** Inline validation message: slides in with a small shake. */
+function FieldError({ children }: { children: React.ReactNode }) {
+  return (
+    <motion.span
+      role="alert"
+      initial={{ opacity: 0, height: 0, x: 0 }}
+      animate={{ opacity: 1, height: "auto", x: [0, -4, 4, -2, 0] }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className="overflow-hidden text-[12px] text-danger"
+    >
+      {children}
+    </motion.span>
+  );
+}
 
 function GithubIcon() {
   return (
@@ -54,6 +70,7 @@ export function SettingsProfileForm() {
   const [form, setForm] = useState<FormState>(profileForm);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [editingEmail, setEditingEmail] = useState(false);
   const closeToast = useCallback(() => setToast(false), []);
 
@@ -71,6 +88,8 @@ export function SettingsProfileForm() {
     await new Promise((r) => setTimeout(r, 700));
     setSaved(form);
     setSaving(false);
+    setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 1600);
     setToast(true);
   };
 
@@ -88,7 +107,6 @@ export function SettingsProfileForm() {
         <div className="flex shrink-0 items-center gap-4 md:w-[200px] md:flex-col md:items-start md:gap-3">
           <motion.button
             type="button"
-            whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             aria-label="Change photo"
             className="group relative flex size-[72px] items-center justify-center overflow-hidden rounded-[2px] bg-on-accent text-[24px] leading-[28px] font-medium text-accent"
@@ -112,14 +130,14 @@ export function SettingsProfileForm() {
             <div className="flex flex-col gap-2">
               <Label htmlFor="name">Name</Label>
               <input id="name" value={form.name} onChange={(e) => set("name", e.target.value)} className={cn(inputCls, nameError && "border-danger/60")} autoComplete="name" />
-              {nameError && <span className="text-[12px] text-danger">{nameError}</span>}
+              <AnimatePresence initial={false}>{nameError && <FieldError key={nameError}>{nameError}</FieldError>}</AnimatePresence>
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="username">Username</Label>
               <Affix icon={<span className="text-[13px] text-ink-4">@</span>}>
                 <input id="username" value={form.username} onChange={(e) => set("username", e.target.value.toLowerCase())} className={cn(inputCls, "pl-[26px]", usernameError && "border-danger/60")} autoComplete="username" />
               </Affix>
-              {usernameError && <span className="text-[12px] text-danger">{usernameError}</span>}
+              <AnimatePresence initial={false}>{usernameError && <FieldError key={usernameError}>{usernameError}</FieldError>}</AnimatePresence>
             </div>
           </div>
 
@@ -194,9 +212,13 @@ export function SettingsProfileForm() {
             </motion.div>
           )}
         </AnimatePresence>
-        <Button type="submit" variant="primary" disabled={!dirty || !valid || saving} className="min-w-[116px] shadow-lg shadow-black/30 lg:shadow-none">
-          {saving ? <Loader2 className="size-3.5 animate-spin" /> : null}
-          {saving ? "Saving" : "Save changes"}
+        <Button type="submit" variant="primary" disabled={!justSaved && (!dirty || !valid || saving)} className="min-w-[116px] shadow-lg shadow-black/30 lg:shadow-none">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span key={saving ? "s" : justSaved ? "d" : "i"} className="flex items-center gap-2" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }}>
+              {saving ? <Loader2 className="size-3.5 animate-spin" /> : justSaved ? <Check className="size-3.5" strokeWidth={2.6} /> : null}
+              {saving ? "Saving" : justSaved ? "Saved" : "Save changes"}
+            </motion.span>
+          </AnimatePresence>
         </Button>
       </div>
 

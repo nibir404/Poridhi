@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
+import { RollingText } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
 import { activationSteps, type Lab } from "@/data/lab";
 import { IconCheck, IconCircle, IconCircleCheck, IconCloud, IconGlobe, IconLock, IconPower, IconSpinner, IconTerminal, PukuLogo } from "../icons";
@@ -198,7 +199,7 @@ export function ActivatingPane({ onDone, startAt = 13 }: { onDone?: () => void; 
           </div>
           <div className="flex justify-between font-mono text-[11px] leading-[14px] text-ink-3">
             <span>{left > 0 ? `About ${left} seconds left` : "Almost there"}</span>
-            <span className="tabular-nums">{pct}%</span>
+            <RollingText value={`${pct}%`} />
           </div>
         </div>
         <p className="text-center text-[12px] leading-4 text-ink-3">Lab time starts when the terminal connects.</p>

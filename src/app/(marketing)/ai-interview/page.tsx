@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { DemoStage } from "@/components/marketing-pages/DemoStage";
 import { FeedbackBody, InterviewWindow, RecorderSnippet, WhiteboardSnippet } from "@/components/marketing-pages/InterviewDemo";
 import { CenteredHero, CtaBand, FeatureColumns, MButton, PRow, dotGridFine } from "@/components/marketing-pages/primitives";
 import { cn } from "@/lib/cn";
 
-export const metadata: Metadata = { title: "AI interview", description: "A system design interview with a whiteboard. Explain each answer out loud or type it, and get feedback after every question." };
+export const metadata: Metadata = pageMeta({ title: "AI interview", description: "A system design interview with a whiteboard. Explain each answer out loud or type it, and get feedback after every question.", path: "/ai-interview" });
 
 export default function AiInterviewPage() {
   return (

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Suspense } from "react";
 import { StateSwitcher } from "@/components/dev/StateSwitcher";
 import { PlanView } from "@/components/marketing-pages/OnboardingViews";
 
-export const metadata: Metadata = { title: "Plan and pay" };
+export const metadata: Metadata = pageMeta({ title: "Plan and pay", description: "Choose Free or Hands-on and pay with bKash, Nagad, Rocket or card.", path: "/start/plan", noindex: true });
 
 export default function PlanPage() {
   return (

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
+import { RollingText } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
 import { IconAlarm, IconMoon, IconSun } from "./icons";
 
@@ -37,8 +38,8 @@ export function TimerPill({ label, progress, tone = "ok", indeterminate, classNa
       role="timer"
       aria-live="off"
       className={cn(
-        "flex h-8 shrink-0 items-center gap-[10px] rounded-[2px] border bg-card px-3 transition-colors duration-500",
-        warn ? "border-warning/40" : "border-line",
+        "relative flex h-8 shrink-0 items-center gap-[10px] rounded-[2px] border bg-card px-3 transition-colors duration-500",
+        warn ? "border-warning/40 motion-safe:animate-[timer-warn_2.4s_ease-in-out_infinite]" : "border-line",
         className,
       )}
     >
@@ -46,7 +47,9 @@ export function TimerPill({ label, progress, tone = "ok", indeterminate, classNa
         <IconAlarm className={warn ? "text-warning" : "text-success"} />
       </motion.span>
       <div className="flex flex-col gap-[3px]">
-        <div className={cn("font-mono text-[12px] leading-[14px] tabular-nums whitespace-nowrap", warn ? "text-warning" : "text-ink")}>{label}</div>
+        <div className={cn("font-mono text-[12px] leading-[14px] tabular-nums whitespace-nowrap transition-colors duration-500", warn ? "text-warning" : "text-ink")}>
+          <RollingText value={label} />
+        </div>
         <div className="relative flex h-[3px] w-[60px] shrink-0 overflow-hidden rounded-[2px] bg-line sm:w-[90px]">
           {indeterminate ? (
             <motion.div className="absolute inset-y-0 w-1/2 rounded-[2px] bg-success" initial={{ x: "-100%" }} animate={{ x: "200%" }} transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }} />
@@ -55,6 +58,7 @@ export function TimerPill({ label, progress, tone = "ok", indeterminate, classNa
           )}
         </div>
       </div>
+      <style>{`@keyframes timer-warn{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c-warning) 0%,transparent)}50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--c-warning) 16%,transparent)}}`}</style>
     </div>
   );
 }
@@ -75,7 +79,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           className="relative flex size-[26px] shrink-0 items-center justify-center rounded-[2px]"
         >
           {mode === m && <motion.span layoutId={`theme-${id}`} className="absolute inset-0 rounded-[2px] bg-line-strong" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
-          <span className="relative">{m === "light" ? <IconSun className={mode === m ? "text-ink" : "text-ink-3"} /> : <IconMoon className={mode === m ? "text-ink" : "text-ink-3"} />}</span>
+          <motion.span className="relative flex" animate={{ rotate: mode === m ? 0 : m === "light" ? -30 : 30, scale: mode === m ? 1 : 0.9 }} transition={{ type: "spring", stiffness: 420, damping: 22 }}>{m === "light" ? <IconSun className={mode === m ? "text-ink" : "text-ink-3"} /> : <IconMoon className={mode === m ? "text-ink" : "text-ink-3"} />}</motion.span>
         </button>
       ))}
     </div>

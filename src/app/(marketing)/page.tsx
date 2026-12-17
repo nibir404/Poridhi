@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { absoluteUrl, pageMeta, siteDescription, siteName, siteTagline, siteUrl } from "@/lib/seo";
 import { AccentLine } from "@/components/marketing/primitives";
 import { StickyProductBar } from "@/components/marketing/StickyProductBar";
 import Hero from "@/components/marketing/home/Hero";
@@ -17,15 +19,50 @@ import Pricing from "@/components/marketing/home/Pricing";
 import Faq from "@/components/marketing/home/Faq";
 import Cta from "@/components/marketing/home/Cta";
 
+const homeDescription =
+  "Every lab guide is free to read. Pay when you want a real machine to run it on. 700+ hands-on labs, AI exams and AI interviews.";
+
 export const metadata: Metadata = {
-  title: { absolute: "Poridhi — Break it. Fix it. Then you own it." },
-  description: "Every lab guide is free to read. Pay when you want a real machine to run it on. 700+ hands-on labs, AI exams and AI interviews.",
+  ...pageMeta({ title: "Hands-on labs on real machines", description: homeDescription, path: "/" }),
+  title: { absolute: `${siteName} — ${siteTagline}` },
+  openGraph: { type: "website", siteName, locale: "en_US", url: "/", title: `${siteName} — ${siteTagline}`, description: homeDescription },
+  twitter: { card: "summary_large_image", title: `${siteName} — ${siteTagline}`, description: homeDescription },
 };
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${siteUrl}/#organization`,
+    name: siteName,
+    url: siteUrl,
+    logo: absoluteUrl("/icon.png"),
+    slogan: siteTagline,
+    description: siteDescription,
+    // TODO: replace with Poridhi's real social profiles.
+    sameAs: ["https://www.facebook.com/poridhi", "https://www.linkedin.com/company/poridhi", "https://www.youtube.com/@poridhi", "https://github.com/poridhi"],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${siteUrl}/#website`,
+    name: siteName,
+    url: siteUrl,
+    inLanguage: "en",
+    publisher: { "@id": `${siteUrl}/#organization` },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: { "@type": "EntryPoint", urlTemplate: `${siteUrl}/library?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
+  },
+];
 
 /** M01 · Home · Dark */
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={structuredData} />
       <Hero />
       <AccentLine />
       <LiveLab />

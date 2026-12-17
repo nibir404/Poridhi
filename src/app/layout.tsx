@@ -2,14 +2,55 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight } from "next/font/google";
 import { Providers } from "@/components/providers/Providers";
 import { themeScript } from "@/components/providers/Theme";
+import { siteDescription, siteName, siteTagline, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 const interTight = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Poridhi — Hands-on labs on real machines", template: "%s · Poridhi" },
-  description: "Break it. Fix it. Then you own it. 700+ hands-on labs on real machines, AI exams and AI interviews.",
+  metadataBase: new URL(siteUrl),
+  title: { default: `${siteName} — Hands-on labs on real machines`, template: `%s · ${siteName}` },
+  description: siteDescription,
+  applicationName: siteName,
+  keywords: [
+    "hands-on labs",
+    "DevOps labs",
+    "Linux labs",
+    "Kubernetes labs",
+    "cloud labs",
+    "real machines",
+    "virtual machine labs",
+    "AI exam",
+    "AI interview",
+    "system design interview",
+    "Poridhi",
+    "Bangladesh",
+  ],
+  authors: [{ name: siteName, url: siteUrl }],
+  creator: siteName,
+  publisher: siteName,
+  category: "education",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName,
+    locale: "en_US",
+    url: "/",
+    title: `${siteName} — ${siteTagline}`,
+    description: siteDescription,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${siteName} — ${siteTagline}`,
+    description: siteDescription,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {

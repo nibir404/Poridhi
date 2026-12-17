@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { StateSwitcher } from "@/components/dev/StateSwitcher";
 import { TicketsScreen } from "@/components/help/TicketsScreen";
 import { PageColumn } from "@/components/profile/primitives";
 
-export const metadata: Metadata = { title: "Help" };
+export const metadata: Metadata = pageMeta({ title: "Help", description: "Get help with a lab: search answers, open a ticket or book a TA session.", path: "/app/help", noindex: true });
 
 export default function HelpPage() {
   return (

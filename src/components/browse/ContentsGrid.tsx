@@ -21,7 +21,7 @@ function LabCard({ lab, index }: { lab: GridLab; index: number }) {
     <motion.div layout {...item(index)}>
       <Spotlight
         className={cn(
-          "group flex h-full flex-col rounded-[2px] border bg-card transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.8)]",
+          "group flex h-full flex-col rounded-[2px] border bg-card transition-[border-color,transform,box-shadow] duration-300 hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.8)]",
           next ? "border-accent" : "border-line hover:border-line-strong",
         )}
       >
@@ -84,7 +84,7 @@ function AssessmentCard({ kind, tag, title, body, lock, action, index, href }: {
   return (
     <motion.div layout {...item(index)}>
       <div
-        className="group flex h-full flex-col gap-[14px] rounded-[2px] border border-dashed border-accent/50 bg-card p-5 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-accent"
+        className="group flex h-full flex-col gap-[14px] rounded-[2px] border border-dashed border-accent/50 bg-card p-5 transition-[border-color,transform] duration-300 hover:border-accent hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.8)]"
         style={{ backgroundImage: "radial-gradient(ellipse 90% 70% at 100% 0%, color-mix(in srgb, var(--c-accent) 12%, transparent) 0%, color-mix(in srgb, var(--c-accent) 0%, transparent) 100%)" }}
       >
         <div className="flex items-center justify-between">

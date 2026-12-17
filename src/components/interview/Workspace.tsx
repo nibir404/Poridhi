@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useState } from "react";
+import { RollingText } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
 import { fmtClock, interview, question, segments as seedSegments, stages, type InterviewState, type SegmentTone } from "@/data/interview";
 import { Btn, I, Kicker, TextLink, useStateHref } from "./parts";
@@ -90,7 +91,7 @@ function Waveform() {
   return (
     <div className="flex h-6 min-w-0 grow basis-0 items-center gap-[2px] overflow-hidden" aria-hidden>
       {bars.map((h, i) => (
-        <span key={i} className="w-[2px] shrink-0 rounded-[1px] bg-danger transition-[height] duration-100" style={{ height: h }} />
+        <span key={i} className="w-[2px] shrink-0 rounded-[1px] bg-danger transition-[height,opacity] duration-100" style={{ height: h, opacity: 0.45 + (i / bars.length) * 0.55 }} />
       ))}
       {[6, 4, 4, 4, 4].map((h, i) => (
         <span key={`d${i}`} className="w-[2px] shrink-0 rounded-[1px] bg-[#6B5A5C]" style={{ height: h }} />
@@ -109,7 +110,14 @@ function StreamText({ text, animate }: { text: string; animate: boolean }) {
   }, [animate, words.length]);
   return (
     <p className="text-[14px] leading-[22px] text-ink">
-      {words.slice(0, n).join(" ")}
+      {animate
+        ? words.slice(0, n).map((w, i) => (
+            <motion.span key={i} initial={{ opacity: 0, filter: "blur(3px)" }} animate={{ opacity: 1, filter: "blur(0px)" }} transition={{ duration: 0.25 }}>
+              {w}
+              {i < n - 1 ? " " : ""}
+            </motion.span>
+          ))
+        : words.join(" ")}
       {n < words.length && <span className="ml-0.5 inline-block h-[14px] w-[2px] translate-y-[2px] animate-pulse bg-accent" />}
     </p>
   );
@@ -258,17 +266,29 @@ function Recorder({ recording, onToggle, elapsed }: { recording: boolean; onTogg
   return (
     <div className={cn("flex h-12 shrink-0 items-center gap-3 rounded-[24px] border pr-[6px] pl-[14px] transition-colors duration-300", recording ? "border-danger bg-[var(--c-danger-tint)]" : "border-line bg-card")}>
       {recording && <span className="size-2 shrink-0 animate-pulse rounded-[4px] bg-danger" />}
-      <span className={cn("font-mono text-[12px] leading-4 whitespace-nowrap tabular-nums", recording ? "text-ink" : "text-ink-3")}>{fmtClock(recording ? elapsed : 0)} / 2:00</span>
+      <span className={cn("font-mono text-[12px] leading-4 whitespace-nowrap tabular-nums transition-colors", recording ? "text-ink" : "text-ink-3")}>
+        <RollingText value={fmtClock(recording ? elapsed : 0)} /> / 2:00
+      </span>
       {recording ? <Waveform /> : <span className="min-w-0 grow basis-0 truncate text-[12px] leading-4 text-ink-3">Press to answer out loud</span>}
       <motion.button
         whileTap={{ scale: 0.9 }}
-        whileHover={{ scale: 1.05 }}
         onClick={onToggle}
         aria-label={recording ? "Stop recording" : "Start recording"}
         className={cn("relative flex size-9 shrink-0 items-center justify-center rounded-[18px]", recording ? "bg-danger" : "bg-accent")}
       >
-        {!recording && <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-20 [animation-duration:2.4s]" />}
-        {recording ? <span className="size-3 rounded-[2px] bg-[var(--c-danger-tint)]" /> : <I.Mic color="var(--c-on-accent)" sw={2.2} />}
+        {!recording && <span className="absolute inset-0 rounded-full bg-accent opacity-20 motion-safe:animate-ping motion-safe:[animation-duration:2.4s]" />}
+        {recording && (
+          <>
+            {/* Breathing rings while the mic is live. */}
+            <motion.span aria-hidden className="absolute inset-0 rounded-full border border-danger" initial={{ scale: 1, opacity: 0.6 }} animate={{ scale: 1.55, opacity: 0 }} transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }} />
+            <motion.span aria-hidden className="absolute inset-0 rounded-full border border-danger" initial={{ scale: 1, opacity: 0.6 }} animate={{ scale: 1.55, opacity: 0 }} transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut", delay: 0.8 }} />
+          </>
+        )}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={recording ? "stop" : "mic"} className="relative flex" initial={{ scale: 0.4, opacity: 0, rotate: recording ? -90 : 0 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ type: "spring", stiffness: 600, damping: 28 }}>
+            {recording ? <span className="size-3 rounded-[2px] bg-[var(--c-danger-tint)]" /> : <I.Mic color="var(--c-on-accent)" sw={2.2} />}
+          </motion.span>
+        </AnimatePresence>
       </motion.button>
     </div>
   );
@@ -495,7 +515,7 @@ export function Workspace({ initial }: { initial: InterviewState }) {
           <>
             <div className={cn("flex h-8 items-center gap-[6px] rounded-[2px] px-3", !floating && "border border-line")} aria-label="Time left">
               <I.Clock size={13} color={time < 300 ? "var(--c-warning)" : "var(--c-success)"} />
-              <span className="font-mono text-[12px] leading-4 whitespace-pre text-ink tabular-nums">{fmtClock(time).padStart(5, "0")}</span>
+              <RollingText value={fmtClock(time).padStart(5, "0")} className={cn("font-mono text-[12px] leading-4 whitespace-pre transition-colors", time < 300 ? "text-warning" : "text-ink")} />
             </div>
             <Btn kind="raised" onClick={() => setFinish(true)} className="gap-[6px] px-3 text-[13px]">
               Finish<span className="hidden xs:inline"> interview</span>

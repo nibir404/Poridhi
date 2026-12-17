@@ -24,7 +24,7 @@ const WORLD = { w: NODE_X + NODE_W, h: moduleItems.length * ROW + (moduleItems.l
 const rowCenter = (i: number) => ROW / 2 + i * (ROW + GAP);
 const CONNECT_Y = WORLD.h / 2;
 
-function Connectors({ activeIndex }: { activeIndex: number }) {
+function Connectors({ activeIndex, hoverIndex }: { activeIndex: number; hoverIndex: number | null }) {
   const first = rowCenter(0);
   const last = rowCenter(moduleItems.length - 1);
   const draw = (delay: number) => ({ initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { duration: 0.6, ease: EASE, delay } });
@@ -32,12 +32,16 @@ function Connectors({ activeIndex }: { activeIndex: number }) {
     <svg width={WORLD.w} height={WORLD.h} className="pointer-events-none absolute inset-0 overflow-visible" aria-hidden>
       <motion.path d={`M${CARD_W} ${CONNECT_Y}H${LIST_X}`} stroke="currentColor" className="text-ink-4/60" strokeWidth="1.5" fill="none" {...draw(0.1)} />
       <motion.path d={`M${LIST_X} ${first}V${last}`} stroke="currentColor" className="text-ink-4/60" strokeWidth="1.5" fill="none" {...draw(0.3)} />
+      {hoverIndex !== null && (
+        <motion.circle key={hoverIndex} cx={LIST_X} cy={rowCenter(hoverIndex)} r={3} className={hoverIndex === activeIndex ? "fill-accent" : "fill-ink-2"} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 600, damping: 24 }} />
+      )}
       {moduleItems.map((_, i) => (
         <motion.path
           key={i}
           d={`M${LIST_X} ${rowCenter(i)}H${NODE_X}`}
-          stroke="currentColor" className={i === activeIndex ? "text-accent" : "text-ink-4/60"}
-          strokeWidth="1.5"
+          stroke="currentColor"
+          className={cn("transition-[color,stroke-width] duration-200", i === activeIndex ? "text-accent" : i === hoverIndex ? "text-ink-2" : "text-ink-4/60")}
+          strokeWidth={i === hoverIndex ? 2 : 1.5}
           fill="none"
           {...draw(0.5 + i * 0.04)}
         />
@@ -56,6 +60,7 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
 
   const [preview, setPreview] = useState<{ open: boolean; item?: ContentItem }>({ open: !!st.preview });
   const [dialog, setDialog] = useState(!!st.dialog);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   useEffect(() => {
     setPreview({ open: !!st.preview });
     setDialog(!!st.dialog);
@@ -141,13 +146,13 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
 
   const world = (
     <div className="relative" style={{ width: WORLD.w, height: WORLD.h }}>
-      <Connectors activeIndex={activeIndex} />
+      <Connectors activeIndex={activeIndex} hoverIndex={hoverIndex} />
       <div className="absolute left-0" style={{ top: CONNECT_Y, width: CARD_W, transform: "translateY(-50%)" }}>
         <ModuleCard state={st} label={cardLabel} title={title} summary={summary} />
       </div>
       <div className="absolute top-0 flex flex-col" style={{ left: NODE_X, width: NODE_W, gap: GAP }}>
         {moduleItems.map((it, i) => (
-          <RoadmapNode key={it.id + stateKey} item={it} node={st.nodes[i]} index={i} onOpen={open} />
+          <RoadmapNode key={it.id + stateKey} item={it} node={st.nodes[i]} index={i} onOpen={open} onHover={setHoverIndex} />
         ))}
       </div>
     </div>

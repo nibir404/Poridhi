@@ -1,18 +1,30 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { faqCategories } from "@/data/marketing";
 import Link from "next/link";
 import { FaqView } from "@/components/marketing-pages/FaqView";
 import { CtaBand, PRow, dotGrid } from "@/components/marketing-pages/primitives";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { cn } from "@/lib/cn";
 
-export const metadata: Metadata = { title: "FAQ", description: "Everything about labs, plans, AI exams and certificates." };
+export const metadata: Metadata = pageMeta({ title: "FAQ", description: "Answers about Poridhi labs, real VMs, plans and billing, AI exams, AI interviews and certificates.", path: "/faq" });
 
 const cell = "flex flex-col gap-4 px-4 py-6 sm:px-10";
 const eyebrow = "font-mono text-[11px] leading-[14px] tracking-[0.08em] text-ink-3";
 
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqCategories.flatMap((c) =>
+    c.items.map((item) => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })),
+  ),
+};
+
 export default function FaqPage() {
   return (
     <>
+      <JsonLd data={faqLd} />
       <PRow innerClassName={cn("flex flex-col gap-5 px-4 pt-16 pb-14 sm:px-6 lg:px-14 lg:pt-24 lg:pb-[72px]", dotGrid)}>
         <Reveal className="flex flex-col gap-5">
           <div className="flex items-center gap-2">

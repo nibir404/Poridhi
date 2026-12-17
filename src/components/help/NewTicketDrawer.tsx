@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { CourseTile } from "@/components/profile/logos";
 import { labOptions, ticketTopics, type TicketTopic } from "@/data/help";
+import { useShake } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
 
 const topicIcon: Record<TicketTopic, React.ElementType> = { lab: SquareTerminal, exam: ClipboardCheck, interview: Mic, billing: CreditCard, other: CircleHelp };
@@ -49,8 +50,14 @@ export function NewTicketDrawer({ open, onClose, onSubmit }: { open: boolean; on
     };
   }, [open]);
 
+  const [bodyCtl, shakeBody] = useShake();
   const submit = async () => {
-    if (!valid || sending) return;
+    if (!valid) {
+      shakeBody();
+      textRef.current?.focus();
+      return;
+    }
+    if (sending) return;
     setSending(true);
     await new Promise((r) => setTimeout(r, 650));
     onSubmit({ topic, lab: needsLab ? lab : null, body, logs: needsLab && logs, screenshot: shot });
@@ -191,6 +198,7 @@ export function NewTicketDrawer({ open, onClose, onSubmit }: { open: boolean; on
                   <label htmlFor="ticket-body" className="text-[13px] leading-4 font-medium text-ink">
                     What happened?
                   </label>
+                  <motion.div animate={bodyCtl} className="relative flex flex-col">
                   <textarea
                     id="ticket-body"
                     ref={textRef}
@@ -199,6 +207,20 @@ export function NewTicketDrawer({ open, onClose, onSubmit }: { open: boolean; on
                     placeholder="What were you doing, and what did you see?"
                     className="h-[120px] resize-none rounded-[4px] border border-line bg-card px-3 py-[10px] text-[13px] leading-5 text-ink placeholder:text-ink-4 transition-[border-color,box-shadow] hover:border-line-strong focus:border-accent focus:shadow-[0_0_0_3px_rgb(176_179_252/0.12)] focus:outline-none"
                   />
+                  <AnimatePresence>
+                    {!valid && (
+                      <motion.span
+                        initial={{ opacity: 0, y: 2 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="pointer-events-none absolute right-2.5 bottom-2 font-mono text-[11px] text-ink-4"
+                      >
+                        {8 - body.trim().length} more
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  </motion.div>
                   <div className="flex flex-wrap items-center gap-[10px]">
                     {needsLab ? (
                       <label className="flex flex-1 cursor-pointer items-center gap-[10px] text-[13px] leading-4 text-ink-2 select-none">
@@ -228,13 +250,13 @@ export function NewTicketDrawer({ open, onClose, onSubmit }: { open: boolean; on
                       onChange={(e) => setShot(e.target.files?.[0]?.name ?? null)}
                     />
                     {shot ? (
-                      <span className="flex max-w-[200px] items-center gap-1.5 rounded-[4px] bg-raised py-1 pr-1 pl-2 text-[12px] text-ink-2">
+                      <motion.span initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 30 }} className="flex max-w-[200px] items-center gap-1.5 rounded-[4px] bg-raised py-1 pr-1 pl-2 text-[12px] text-ink-2">
                         <ImageIcon className="size-3.5 text-accent" strokeWidth={1.6} />
                         <span className="truncate">{shot}</span>
                         <button type="button" aria-label="Remove screenshot" onClick={() => setShot(null)} className="flex size-5 items-center justify-center rounded-[3px] hover:bg-pill">
                           <X className="size-3" />
                         </button>
-                      </span>
+                      </motion.span>
                     ) : (
                       <button type="button" onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 text-[13px] leading-4 text-accent transition-colors hover:text-accent-hover">
                         <ImageIcon className="size-3.5" strokeWidth={1.6} />
@@ -250,7 +272,7 @@ export function NewTicketDrawer({ open, onClose, onSubmit }: { open: boolean; on
                 <Button type="button" variant="ghost" onClick={onClose} className="text-ink-2">
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary" disabled={!valid || sending} className="group min-w-[84px]">
+                <Button type="submit" variant="primary" disabled={sending} aria-disabled={!valid} className={cn("group min-w-[84px]", !valid && "opacity-40")}>
                   {sending ? "Sending" : "Send"}
                   {sending ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} />}
                 </Button>

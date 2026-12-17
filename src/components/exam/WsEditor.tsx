@@ -223,9 +223,9 @@ export function BoardView({ onTerminal }: { onTerminal: () => void }) {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.1 + i * 0.08 }}
-            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.97 }}
             style={{ left: n.x, top: n.y, width: n.w }}
-            className={cn("absolute flex h-16 flex-col items-center justify-center gap-[3px] rounded-[2px] border-[1.5px] transition-shadow", n.cls, sel === n.id && "shadow-[0_0_0_3px_rgb(176_179_252/0.25)]")}
+            className={cn("absolute flex h-16 flex-col items-center justify-center gap-[3px] rounded-[2px] border-[1.5px] transition-shadow hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.6)]", n.cls, sel === n.id && "shadow-[0_0_0_3px_rgb(176_179_252/0.25)]")}
           >
             <span className="text-[13px] leading-4 text-ink">{n.title}</span>
             {n.sub && <span className={cn("text-[11px] leading-[14px] text-ink-3", n.mono && "font-mono")}>{n.sub}</span>}

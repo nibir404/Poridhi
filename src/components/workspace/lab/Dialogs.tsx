@@ -3,6 +3,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useToast } from "@/components/feedback/Toaster";
+import { useShake } from "@/components/motion/micro";
 import { Button } from "@/components/ui";
 import { CountUp } from "@/components/motion";
 import { cn } from "@/lib/cn";
@@ -16,9 +18,11 @@ import { IconArrowRight, IconChevronDown, IconClipboardCheck, IconCoins, IconEye
 export function LoadBalancerDialog({ open, onClose, lab, onExposed }: { open: boolean; onClose: () => void; lab: Lab; onExposed: () => void }) {
   const [port, setPort] = useState("8080");
   const [busy, setBusy] = useState(false);
+  const [portCtl, shakePort] = useShake();
   const valid = /^\d{2,5}$/.test(port);
   const expose = () => {
-    if (!valid || busy) return;
+    if (!valid) return shakePort();
+    if (busy) return;
     setBusy(true);
     setTimeout(() => {
       setBusy(false);
@@ -43,16 +47,16 @@ export function LoadBalancerDialog({ open, onClose, lab, onExposed }: { open: bo
             <IconChevronDown className="text-ink-3" />
           </button>
         </div>
-        <label className="flex flex-1 flex-col gap-2">
-          <span className="text-[12px] leading-4 text-ink-3">Port</span>
+        <motion.label animate={portCtl} className="flex flex-1 flex-col gap-2">
+          <span className={cn("text-[12px] leading-4 transition-colors", valid ? "text-ink-3" : "text-danger")}>Port</span>
           <input
             value={port}
             onChange={(e) => setPort(e.target.value.replace(/[^\d]/g, "").slice(0, 5))}
             inputMode="numeric"
-            className={cn("h-8 rounded-[4px] border bg-window px-3 font-mono text-[13px] text-ink focus:outline-none", valid ? "border-accent" : "border-danger")}
+            className={cn("h-8 rounded-[4px] border bg-window px-3 font-mono text-[13px] text-ink transition-[border-color,box-shadow] duration-200 focus:outline-none", valid ? "border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--c-accent)_18%,transparent)]" : "border-danger focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--c-danger)_18%,transparent)]")}
           />
-        </label>
-        <Button variant="primary" type="submit" disabled={!valid} className="min-w-[84px] px-[14px] text-[14px]">
+        </motion.label>
+        <Button variant="primary" type="submit" aria-disabled={!valid} className={cn("min-w-[84px] px-[14px] text-[14px]", !valid && "opacity-40")}>
           {busy ? <span className="size-3.5 animate-spin rounded-full border-2 border-on-accent/30 border-t-on-accent" /> : "Expose"}
         </Button>
       </form>
@@ -84,6 +88,7 @@ const dbLogo: Record<DbKind, (s: number) => React.ReactNode> = {
 };
 
 export function DatabasesDialog({ open, onClose, onRunInTerminal }: { open: boolean; onClose: () => void; onRunInTerminal: (cmd: string) => void }) {
+  const toast = useToast();
   const [dbs, setDbs] = useState(dbSeed);
   const [pg, setPg] = useState(45);
   const [showPw, setShowPw] = useState(false);
@@ -95,15 +100,23 @@ export function DatabasesDialog({ open, onClose, onRunInTerminal }: { open: bool
     return () => clearInterval(id);
   }, [open, starting]);
   useEffect(() => {
-    if (pg >= 100) setDbs((d) => d.map((x) => (x.status === "starting" ? { ...x, status: "running" } : x)));
-  }, [pg]);
+    if (pg < 100) return;
+    const s = dbs.find((x) => x.status === "starting");
+    if (!s) return;
+    toast.success(`${s.name} is running`, { description: "Connection details are ready below." });
+    setDbs((d) => d.map((x) => (x.status === "starting" ? { ...x, status: "running" } : x)));
+  }, [pg, dbs, toast]);
 
   const running = dbs.filter((d) => d.status === "running");
   const launch = (id: DbKind) => {
     setPg(0);
     setDbs((d) => d.map((x) => (x.id === id ? { ...x, status: "starting" } : x)));
   };
-  const stop = (id: DbKind) => setDbs((d) => d.map((x) => (x.id === id ? { ...x, status: "idle" } : x)));
+  const stop = (id: DbKind) => {
+    const d = dbs.find((x) => x.id === id);
+    setDbs((all) => all.map((x) => (x.id === id ? { ...x, status: "idle" } : x)));
+    if (d) toast.info(`${d.name} stopped`, { description: "Its data was wiped." });
+  };
   const conn: Record<DbKind, { host: string; cmd: string }> = {
     redis: { host: "10.0.4.21:6379", cmd: "redis-cli -h 10.0.4.21 -a $REDIS_PASSWORD" },
     mongodb: { host: "10.0.4.22:27017", cmd: "mongosh mongodb://10.0.4.22:27017 -p $MONGO_PASSWORD" },
@@ -241,6 +254,7 @@ export function IamTokenDialog({ open, onClose, expires }: { open: boolean; onCl
   const [reveal, setReveal] = useState(false);
   const [gen, setGen] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const toast = useToast();
   const suffixes = ["3f9a", "b71c", "09de", "e44f"];
   const suffix = suffixes[gen % suffixes.length];
   const full = `prd_iam_7kq9Lx2mP0aWc4Ze8Rn${suffix}`;
@@ -282,6 +296,7 @@ export function IamTokenDialog({ open, onClose, expires }: { open: boolean; onCl
               setTimeout(() => {
                 setGen((g) => g + 1);
                 setSpinning(false);
+                toast.success("New token generated", { description: "The old token stopped working. $PORIDHI_IAM_TOKEN is updated." });
               }, 700);
             }}
             className="border-line bg-transparent px-[14px] text-[14px] text-ink"

@@ -39,9 +39,9 @@ export function ToolRail({ items, end, dim }: { items: RailItem[]; end?: { label
               )}
             >
               {it.state === "active" && <motion.span layoutId={`rail-${id}`} className="absolute inset-0 rounded-[2px] bg-on-accent" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-              {it.state === "open" && <span className="absolute inset-0 rounded-[2px] bg-line-strong" />}
+              {it.state === "open" && <motion.span initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.16 }} className="absolute inset-0 rounded-[2px] bg-line-strong" />}
               <span className={cn("relative transition-transform duration-200 group-hover:scale-110 group-active:scale-95", color)}>{it.icon("currentColor")}</span>
-              <span className="pointer-events-none absolute left-[calc(100%+8px)] z-50 hidden rounded-[2px] border border-line bg-card px-2 py-1 text-[12px] whitespace-nowrap text-ink opacity-0 shadow-lg shadow-black/50 transition-opacity group-hover:opacity-100 xl:block">
+              <span className="pointer-events-none absolute left-[calc(100%+8px)] z-50 hidden rounded-[2px] border border-line bg-card px-2 py-1 text-[12px] whitespace-nowrap text-ink -translate-x-1 opacity-0 shadow-lg shadow-black/50 transition-[opacity,transform] duration-150 group-hover:translate-x-0 group-hover:opacity-100 xl:block">
                 {it.label}
               </span>
             </button>
@@ -49,8 +49,9 @@ export function ToolRail({ items, end, dim }: { items: RailItem[]; end?: { label
         })}
       </div>
       {end && !end.hidden && (
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.92 }}
           aria-label={end.label}
           title={end.label}
           onClick={end.onClick}
@@ -60,7 +61,7 @@ export function ToolRail({ items, end, dim }: { items: RailItem[]; end?: { label
           )}
         >
           {end.icon}
-        </button>
+        </motion.button>
       )}
     </nav>
   );

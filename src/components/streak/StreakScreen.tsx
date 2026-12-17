@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { StateSwitcher, useScreenState } from "@/components/dev/StateSwitcher";
 import { CountUp, Reveal, Stagger, StaggerItem } from "@/components/motion";
+import { useToast } from "@/components/feedback/Toaster";
 import { useShareLink } from "@/components/shared/useShareLink";
 import { calendar, streak, type DayStatus } from "@/data/progress";
 import { user } from "@/data/user";
@@ -87,8 +88,8 @@ function CalendarCard() {
         <div className="flex items-center justify-between">
           <span className="text-[15px] leading-[18px] text-ink">{streak.month}</span>
           <div className="flex gap-1">
-            <button aria-label="Previous month" className="flex size-6 items-center justify-center rounded-[4px] border border-line transition-colors hover:border-line-strong hover:bg-raised">
-              <svg width="14" height="14" viewBox="0 0 24 24">
+            <button aria-label="Previous month" className="group flex size-6 items-center justify-center rounded-[4px] border border-line transition-[border-color,background-color,transform] hover:border-line-strong hover:bg-raised active:scale-90">
+              <svg width="14" height="14" viewBox="0 0 24 24" className="transition-transform duration-150 group-hover:-translate-x-px">
                 <path d="m15 18-6-6 6-6" fill="none" stroke="var(--c-ink-3)" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </button>
@@ -129,7 +130,7 @@ function CalendarCard() {
                     transition: { duration: 0.35, ease: EASE },
                   },
                 }}
-                className={cn("relative flex aspect-square items-center justify-center rounded-[2px] font-mono text-[12px] leading-4 transition-colors", cellStyle[c.status])}
+                className={cn("relative flex aspect-square items-center justify-center rounded-[2px] font-mono text-[12px] leading-4 transition-[color,background-color,box-shadow] duration-150", c.day && "hover:shadow-[0_0_0_1px_var(--c-line-strong)]", cellStyle[c.status])}
               >
                 {c.day}
                 {c.status === "today" && (
@@ -187,7 +188,7 @@ function SideRail() {
           </span>
         </div>
         <div className="flex gap-2">
-          <motion.div whileHover={{ y: -2 }} className="group flex h-[44px] grow basis-0 items-center justify-center rounded-[2px] border border-[var(--c-accent-tint)] bg-[var(--c-accent-tint)]">
+          <motion.div className="group flex h-[44px] grow basis-0 items-center justify-center rounded-[2px] border border-[var(--c-accent-tint)] bg-[var(--c-accent-tint)]">
             <span className="transition-transform duration-500 group-hover:rotate-180">
               <FreezeIcon />
             </span>
@@ -326,6 +327,7 @@ export function StreakScreen() {
 
 function StreakInner({ state }: { state: StreakState }) {
   const [dialog, setDialog] = useState(state !== "overview");
+  const toast = useToast();
   const close = () => setDialog(false);
   return (
     <AppShell active="progress">
@@ -337,7 +339,14 @@ function StreakInner({ state }: { state: StreakState }) {
         <SideRail />
       </div>
       <MilestoneDialog open={state === "milestone" && dialog} onClose={close} />
-      <RepairDialog open={state === "lost" && dialog} onClose={close} onRepair={close} />
+      <RepairDialog
+        open={state === "lost" && dialog}
+        onClose={close}
+        onRepair={() => {
+          close();
+          toast.success(`Streak repaired · back to ${streak.days} days`, { description: "200 coins spent. Keep it going today." });
+        }}
+      />
       <StateSwitcher states={STREAK_STATES} />
     </AppShell>
   );

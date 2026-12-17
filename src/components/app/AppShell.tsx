@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, BookOpen, Code2, Flame, Layers, LayoutGrid, Menu, Search, Trophy, Activity, Circle, X } from "lucide-react";
+import { Bell, LifeBuoy, BookOpen, Code2, Flame, Layers, LayoutGrid, Menu, Search, Trophy, Activity, Circle, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { user } from "@/data/user";
 import { ThemeToggle } from "@/components/providers/Theme";
+import { NotificationBell } from "@/components/feedback/NotificationCenter";
 
 export type NavKey = "home" | "groups" | "library" | "progress" | "leaderboard" | "practice" | "none";
 
@@ -113,10 +114,9 @@ export function TabNavbar({
           <span className="font-mono text-[12px] text-ink">{coins.toLocaleString("en-US")}</span>
         </span>
         <ThemeToggle />
-        <button aria-label="Notifications" className="relative hidden size-8 items-center justify-center rounded-[4px] text-ink-3 transition-colors hover:bg-raised hover:text-ink sm:flex">
-          <Bell className="size-4" strokeWidth={1.8} />
-          <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-accent" />
-        </button>
+        <span className="hidden sm:block">
+          <NotificationBell />
+        </span>
         <Link href="/app/profile" aria-label="Profile" className={cn("flex size-7 items-center justify-center rounded-full bg-accent text-[11px] text-on-accent transition-shadow btn-sheen", path.startsWith("/app/profile") || path.startsWith("/app/settings") || path.startsWith("/app/help") ? "ring-2 ring-accent ring-offset-2 ring-offset-window" : "")}>
           {user.initials}
         </Link>
@@ -134,7 +134,7 @@ export function TabNavbar({
             transition={{ duration: 0.2 }}
             className="absolute inset-x-0 top-14 z-50 border-b border-line-soft bg-window p-3 lg:hidden"
           >
-            {[...NAV, { key: "help" as NavKey, label: "Help", href: "/app/help", icon: Bell }].map((n, i) => {
+            {[...NAV, { key: "none" as NavKey, label: "Notifications", href: "/app/notifications", icon: Bell }, { key: "none" as NavKey, label: "Help", href: "/app/help", icon: LifeBuoy }].map((n, i) => {
               const Icon = n.icon;
               return (
                 <motion.div key={n.href} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}>

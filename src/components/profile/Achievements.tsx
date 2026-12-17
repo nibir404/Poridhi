@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Download, Flame, Lock, NotebookText, Sparkle, SquareTerminal, Check } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Stagger, StaggerItem } from "@/components/motion";
@@ -101,13 +101,18 @@ export function Achievements() {
                 </Link>
                 <span className="text-[13px] leading-4 text-ink-3">{c.issued}</span>
               </div>
-              <button
+              <motion.button
+                whileTap={{ scale: 0.97 }}
                 onClick={() => setDownloaded(c.title)}
-                className="flex h-8 w-full shrink-0 items-center justify-center gap-2 rounded-[4px] border border-line px-3 text-[13px] text-ink transition-colors hover:border-line-strong hover:bg-raised sm:w-auto"
+                className="group/dl flex h-8 w-full shrink-0 items-center justify-center gap-2 rounded-[4px] border border-line px-3 text-[13px] text-ink transition-colors hover:border-line-strong hover:bg-raised sm:w-auto"
               >
-                {downloaded === c.title ? <Check className="size-3.5 text-success" /> : <Download className="size-3.5 text-ink-2" strokeWidth={1.8} />}
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span key={downloaded === c.title ? "y" : "n"} className="flex" initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.5 }} transition={{ type: "spring", stiffness: 600, damping: 30 }}>
+                    {downloaded === c.title ? <Check className="size-3.5 text-success" /> : <Download className="size-3.5 text-ink-2 transition-transform duration-150 group-hover/dl:translate-y-px" strokeWidth={1.8} />}
+                  </motion.span>
+                </AnimatePresence>
                 Download
-              </button>
+              </motion.button>
             </div>
           </StaggerItem>
         ))}

@@ -1,9 +1,11 @@
 "use client";
 
+import { useToast } from "@/components/feedback/Toaster";
+
 import { AnimatePresence, motion } from "framer-motion";
 import { CircleCheck, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId } from "react";
+import { useEffect, useRef, useId } from "react";
 import { cn } from "@/lib/cn";
 
 /** Centred 1040px column used by every profile / settings / help screen. */
@@ -51,8 +53,34 @@ export function StatusPill({ tone, children, dot = true, className }: { tone: ke
   );
 }
 
-/** Bottom-right toast that slides in; auto-dismisses after `duration` ms. */
-export function Toast({ open, onClose, children, action, duration = 6000 }: { open: boolean; onClose: () => void; children: React.ReactNode; action?: React.ReactNode; duration?: number }) {
+/**
+ * Confirmation toast. Without a custom `action` it is sent to the app-wide
+ * animated toaster (same look everywhere); with an action it renders inline.
+ */
+export function Toast(props: { open: boolean; onClose: () => void; children: React.ReactNode; action?: React.ReactNode; duration?: number }) {
+  return props.action ? <InlineToast {...props} /> : <GlobalToast {...props} />;
+}
+
+function GlobalToast({ open, onClose, children, duration = 4200 }: { open: boolean; onClose: () => void; children: React.ReactNode; duration?: number }) {
+  const toast = useToast();
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const text = ref.current?.textContent?.replace(/\s+/g, " ").trim() || "Done";
+    const [title, ...rest] = text.split(" · ");
+    toast.success(title, { description: rest.join(" · ") || undefined, duration });
+    const t = setTimeout(onClose, duration);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  return (
+    <span ref={ref} hidden>
+      {children}
+    </span>
+  );
+}
+
+function InlineToast({ open, onClose, children, action, duration = 6000 }: { open: boolean; onClose: () => void; children: React.ReactNode; action?: React.ReactNode; duration?: number }) {
   useEffect(() => {
     if (!open || !duration) return;
     const t = setTimeout(onClose, duration);

@@ -2,11 +2,12 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { CountUp, Stagger, StaggerItem } from "@/components/motion";
+import { CountUp, Spotlight, Stagger, StaggerItem } from "@/components/motion";
 import { continueLab, homeStats, skills } from "@/data/progress";
 import { HoursChart } from "./HoursChart";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const MotionLink = motion.create(Link);
 
 /** Small terminal thumbnail drawn in the Continue card (Paper "Continue" preview). */
 function LabThumb() {
@@ -18,7 +19,7 @@ function LabThumb() {
     { w: "40%", c: "var(--c-line-strong)" },
   ];
   return (
-    <div className="flex w-[140px] shrink-0 flex-col gap-[6px] rounded-[2px] border border-line-soft bg-terminal p-3 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-[1.03]">
+    <div className="flex w-[140px] shrink-0 flex-col gap-[6px] rounded-[2px] border border-line-soft bg-terminal p-3 transition-transform duration-300 group-hover:scale-[1.03]">
       <div className="flex gap-1">
         <span className="size-[5px] rounded-[3px] bg-[var(--c-line-strong)]" />
         <span className="size-[5px] rounded-[3px] bg-[var(--c-line-strong)]" />
@@ -45,7 +46,8 @@ export function StatRow() {
   return (
     <Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <StaggerItem className="sm:col-span-2">
-        <Link href={continueLab.href} className="group flex h-full min-w-0 overflow-clip rounded-[2px] border border-line bg-card transition-colors duration-200 hover:border-line-strong">
+        <MotionLink href={continueLab.href} whileTap={{ scale: 0.99 }} transition={{ type: "spring", stiffness: 500, damping: 34 }} className="group block h-full rounded-[2px] focus-visible:outline-offset-4">
+          <Spotlight className="flex h-full min-w-0 overflow-clip rounded-[2px] border border-line bg-card transition-colors duration-200 group-hover:border-line-strong">
           <div className="flex min-w-0 grow basis-0 flex-col justify-between gap-[18px] px-[22px] py-5">
             <div className="flex flex-col gap-[6px]">
               <span className="text-[13px] leading-4 text-ink-3">{continueLab.eyebrow}</span>
@@ -76,7 +78,8 @@ export function StatRow() {
           <div className="hidden w-[200px] shrink-0 items-center justify-center border-l border-line-soft bg-window sm:flex">
             <LabThumb />
           </div>
-        </Link>
+          </Spotlight>
+        </MotionLink>
       </StaggerItem>
       <StaggerItem className={statCard}>
         <span className="text-[13px] leading-4 text-ink-3">Labs passed</span>
@@ -139,7 +142,7 @@ export function ChartRow() {
           <span className="text-[11px] leading-[14px] text-ink-4">by checks</span>
         </div>
         {skills.map((s, i) => (
-          <Link key={s.name} href={s.href} className="group flex flex-col gap-[6px]">
+          <Link key={s.name} href={s.href} className="group -mx-2 flex flex-col gap-[6px] rounded-[2px] px-2 py-1 transition-[background-color,transform] duration-150 hover:bg-raised/40 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
             <div className="flex justify-between">
               <span className="text-[13px] leading-4 text-ink-2 transition-colors group-hover:text-ink">{s.name}</span>
               <CountUp value={s.checks} className="font-mono text-[12px] leading-4 text-ink" />

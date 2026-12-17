@@ -1,5 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
+import type { Metadata } from "next";
+import { privateRobots } from "@/lib/seo";
+
+export const metadata: Metadata = { robots: privateRobots };
 
 /** Full-screen account flow (sign in, onboarding, pay): no marketing nav or footer. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {

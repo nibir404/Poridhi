@@ -41,7 +41,7 @@ export function NewLearner() {
             <Link
               href={p.href}
               className={cn(
-                "group relative flex h-full flex-col gap-4 overflow-hidden rounded-[2px] border bg-card p-[22px] transition-[border-color,transform] duration-200 hover:-translate-y-0.5",
+                "group relative flex h-full flex-col gap-4 overflow-hidden rounded-[2px] border bg-card p-[22px] transition-[border-color,transform,box-shadow] duration-200 hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.8)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
                 p.recommended ? "border-accent" : "border-line hover:border-line-strong",
               )}
             >
@@ -55,7 +55,7 @@ export function NewLearner() {
               )}
               <div className="relative flex items-center justify-between">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-[2px] border border-line transition-colors group-hover:border-line-strong group-hover:bg-raised">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--c-ink-2)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="transition-transform duration-300 group-hover:scale-110">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--c-ink-2)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
                     {icons[p.icon]}
                   </svg>
                 </span>

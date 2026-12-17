@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { ThumbArt } from "./logos";
 import { BackCrumb, ChipRow, EmptyState, HeaderStrip, SearchField, SideRail, ThinBar, ViewToggle } from "./parts";
 
+const MotionLink = motion.create(Link);
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 function ModuleCardView({ m, groupSlug, index }: { m: Module; groupSlug: string; index: number }) {
@@ -18,10 +19,10 @@ function ModuleCardView({ m, groupSlug, index }: { m: Module; groupSlug: string;
   const href = `/app/lab-groups/${groupSlug}/${m.slug}${now ? "?state=in-progress" : ""}`;
   return (
     <motion.div layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.45, ease: EASE, delay: Math.min(index, 8) * 0.05 }}>
-      <Link href={href} className="group block h-full">
+      <MotionLink href={href} whileTap={{ scale: 0.99 }} transition={{ type: "spring", stiffness: 500, damping: 34 }} className="group block h-full rounded-[2px] focus-visible:outline-offset-4">
         <Spotlight
           className={cn(
-            "flex h-full flex-col rounded-[2px] border bg-card transition-[border-color,transform,box-shadow] duration-300 group-hover:-translate-y-0.5 group-hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.8)]",
+            "flex h-full flex-col rounded-[2px] border bg-card transition-[border-color,transform,box-shadow] duration-300 group-hover:shadow-[0_16px_40px_-20px_rgb(0_0_0/0.8)]",
             now ? "border-accent" : "border-line group-hover:border-line-strong",
           )}
         >
@@ -68,7 +69,7 @@ function ModuleCardView({ m, groupSlug, index }: { m: Module; groupSlug: string;
             </span>
           </div>
         </Spotlight>
-      </Link>
+      </MotionLink>
     </motion.div>
   );
 }

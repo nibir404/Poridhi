@@ -41,7 +41,7 @@ export function Overview({ locked }: { locked?: boolean }) {
           <Stagger className="grid grid-cols-1 gap-3 xs:grid-cols-2 md:grid-cols-4">
             {interview.steps.map((s) => (
               <StaggerItem key={s.n}>
-                <div className="flex h-full flex-col gap-2 rounded-[2px] border border-line bg-card p-[14px] transition-[border-color,transform] duration-200 hover:-translate-y-px hover:border-line-strong">
+                <div className="flex h-full flex-col gap-2 rounded-[2px] border border-line bg-card p-[14px] transition-[border-color,transform] duration-200 hover:border-line-strong">
                   <span className="font-mono text-[11px] leading-[14px] text-accent">
                     {s.n} · {s.k}
                   </span>

@@ -35,7 +35,14 @@ export function QuizFeedback({ question, correct, meta }: { question: QuizQuesti
             </motion.div>
             <div className="text-[15px] leading-[18px] font-medium text-ink">{correct ? "Correct" : "Not quite"}</div>
           </div>
-          <div className="font-mono text-[11px] leading-[14px] text-ink-3">{meta}</div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: correct && /in a row/.test(meta) ? [0.9, 1.12, 1] : 1 }}
+            transition={{ duration: 0.4, delay: 0.2, ease: "easeOut" }}
+            className="origin-right font-mono text-[11px] leading-[14px] text-ink-3"
+          >
+            {meta}
+          </motion.div>
         </div>
         <motion.p
           initial={{ opacity: 0 }}

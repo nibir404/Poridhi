@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Suspense } from "react";
 import { StateSwitcher } from "@/components/dev/StateSwitcher";
 import { ContactView } from "@/components/marketing-pages/ContactView";
@@ -6,7 +7,7 @@ import { CtaBand, PRow, dotGrid } from "@/components/marketing-pages/primitives"
 import { Reveal } from "@/components/motion";
 import { cn } from "@/lib/cn";
 
-export const metadata: Metadata = { title: "Contact and support", description: "Stuck on a lab? We answer. Most questions are answered in under four hours." };
+export const metadata: Metadata = pageMeta({ title: "Contact and support", description: "Stuck on a lab? Talk to the Poridhi team. Most questions are answered in under four hours.", path: "/contact" });
 
 export default function ContactPage() {
   return (

@@ -8,6 +8,7 @@ import { Button, Segmented } from "@/components/ui";
 import { useScreenState } from "@/components/dev/StateSwitcher";
 import { historyCounts, labHistory, type HistoryStatus } from "@/data/profile";
 import { CourseMark } from "./logos";
+import { Float } from "@/components/motion/micro";
 import { StatusPill } from "./primitives";
 
 type Filter = "all" | "passed" | "progress";
@@ -41,9 +42,11 @@ export function LabHistory() {
         <AnimatePresence mode="popLayout" initial={false}>
           {rows.length === 0 ? (
             <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-              <span className="flex size-12 items-center justify-center rounded-[2px] border border-line bg-raised text-ink-3">
-                <SearchX className="size-5" strokeWidth={1.6} />
-              </span>
+              <Float>
+                <span className="flex size-12 items-center justify-center rounded-[2px] border border-line bg-raised text-ink-3">
+                  <SearchX className="size-5" strokeWidth={1.6} />
+                </span>
+              </Float>
               <p className="text-[14px] font-medium text-ink">{state === "empty" ? "No labs yet" : "Nothing here yet"}</p>
               <p className="max-w-[300px] text-[13px] leading-[18px] text-ink-3">Labs you start show up here with their result, so you can pick up where you left off.</p>
               <Button href="/app/library" variant="primary" className="mt-1">
@@ -60,9 +63,9 @@ export function LabHistory() {
                 exit={{ opacity: 0, transition: { duration: 0.15 } }}
                 className="border-b border-line last:border-b-0"
               >
-                <Link href={`/app/labs/${r.slug}`} className="group grid grid-cols-[32px_1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-raised/60 sm:flex sm:h-16 sm:gap-4 sm:px-5 sm:py-0">
+                <Link href={`/app/labs/${r.slug}`} className="group grid grid-cols-[32px_1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-raised/60 active:bg-raised focus-visible:bg-raised/60 focus-visible:outline-none sm:flex sm:h-16 sm:gap-4 sm:px-5 sm:py-0">
                   <span className="row-span-2 flex size-8 shrink-0 items-center justify-center rounded-[2px] bg-raised text-ink-2 sm:row-span-1">
-                    <SquareTerminal className="size-4" strokeWidth={2} />
+                    <SquareTerminal className="size-4 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110" strokeWidth={2} />
                   </span>
                   <div className="flex min-w-0 flex-col gap-[3px] sm:flex-1">
                     <span className="truncate text-[13px] leading-[18px] font-medium text-ink">{r.title}</span>

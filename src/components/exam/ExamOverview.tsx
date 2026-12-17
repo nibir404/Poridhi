@@ -232,7 +232,7 @@ export function ExamOverview({ variant, multi = false }: { variant: OverviewVari
             <h2 className="text-[15px] leading-[18px] font-medium text-ink">How it works</h2>
             <Stagger className="grid grid-cols-1 gap-3 xs:grid-cols-2 md:grid-cols-4">
               {howItWorks.map((h) => (
-                <StaggerItem key={h.k} className="group flex flex-col gap-2 rounded-[2px] border border-line bg-card p-[14px] transition-[border-color,transform] duration-200 hover:-translate-y-px hover:border-line-strong">
+                <StaggerItem key={h.k} className="group flex flex-col gap-2 rounded-[2px] border border-line bg-card p-[14px] transition-[border-color,transform] duration-200 hover:border-line-strong">
                   <span className="font-mono text-[11px] leading-[14px] text-accent">{h.k}</span>
                   <span className="text-[13px] leading-[19px] text-ink-2">{h.t}</span>
                 </StaggerItem>

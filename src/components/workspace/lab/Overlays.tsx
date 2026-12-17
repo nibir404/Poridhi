@@ -1,12 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatedNumber, Burst, StatusGlyph, useShake } from "@/components/motion/micro";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { checks, type Lab } from "@/data/lab";
 import { CopyIcon } from "../CopyButton";
-import { IconAlarm, IconBranch, IconCheck, IconChevronRight, IconCircleX, IconDatabase, IconGlobe, IconInfo, IconKey, IconSpinner, IconTerminal, IconX, PukuLogo } from "../icons";
+import { IconAlarm, IconBranch, IconCheck, IconChevronRight, IconDatabase, IconGlobe, IconInfo, IconKey, IconSpinner, IconTerminal, IconX, PukuLogo } from "../icons";
 
 function useOutside(ref: React.RefObject<HTMLElement | null>, onOut: () => void, active: boolean) {
   useEffect(() => {
@@ -235,40 +236,75 @@ export function ReconnectBanner({ attempt, max, onRetry }: { attempt: number; ma
 
 export function CheckResults({ running, passedAll, onAgain, onClose }: { running: boolean; passedAll: boolean; onAgain: () => void; onClose: () => void }) {
   const list = passedAll ? checks.map((c) => ({ ...c, ok: true, detail: c.ok ? c.detail : "3 lines in names.txt" })) : checks;
-  const okCount = list.filter((c) => c.ok).length;
+  /* Results resolve one row at a time (spinner → check / cross), then the
+     panel celebrates (burst) or nudges (shake). */
+  const [revealed, setRevealed] = useState(running ? 0 : list.length);
+  const [fire, setFire] = useState(0);
+  const [shakeCtl, shake] = useShake();
+  useEffect(() => {
+    if (running) {
+      setRevealed(0);
+      return;
+    }
+    if (revealed >= list.length) return;
+    const t = setTimeout(() => setRevealed((n) => n + 1), revealed === 0 ? 120 : 170);
+    return () => clearTimeout(t);
+  }, [running, revealed, list.length]);
+  const done = !running && revealed >= list.length;
+  const settled = useRef(false);
+  useEffect(() => {
+    if (running) settled.current = false;
+    if (!done || settled.current) return;
+    settled.current = true;
+    if (passedAll) setFire((n) => n + 1);
+    else shake();
+  }, [done, running, passedAll, shake]);
+  const okCount = list.slice(0, revealed).filter((c) => c.ok).length;
   return (
     <motion.section aria-label="Check my work" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} className="flex shrink-0 flex-col border-t border-line bg-window">
-      <div className="flex h-[44px] shrink-0 items-center justify-between gap-2 border-b border-line px-4">
+      <motion.div animate={shakeCtl} className="flex h-[44px] shrink-0 items-center justify-between gap-2 border-b border-line px-4">
         <div className="flex min-w-0 items-center gap-[10px]">
-          {running ? (
-            <span className="flex animate-spin">
-              <IconSpinner className="text-accent" />
-            </span>
-          ) : passedAll ? (
-            <IconCheck className="text-success" />
-          ) : (
-            <IconCircleX className="text-danger" />
-          )}
+          <span className="relative flex size-4 items-center justify-center">
+            <StatusGlyph status={!done ? "running" : passedAll ? "pass" : "fail"} size={16} />
+            <Burst fire={fire} radius={40} />
+          </span>
           <span className="text-[13px] leading-4 font-medium whitespace-nowrap text-ink">Check my work</span>
-          <span className="truncate text-[13px] leading-4 text-ink-3">{running ? "Checking…" : `${okCount} of ${list.length} checks passed`}</span>
+          <span className="truncate text-[13px] leading-4 text-ink-3">
+            {running ? (
+              "Checking…"
+            ) : (
+              <>
+                <AnimatedNumber value={okCount} duration={0.25} className={cn("transition-colors", done && (passedAll ? "text-success" : "text-ink-2"))} /> of {list.length} checks passed
+              </>
+            )}
+          </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button onClick={onAgain} disabled={running} className="border-line bg-transparent text-[12px] text-ink">
             Check again
           </Button>
-          <button type="button" onClick={onClose} aria-label="Close check results" className="rounded-[4px] p-1 text-ink-3 hover:bg-raised hover:text-ink">
+          <button type="button" onClick={onClose} aria-label="Close check results" className="rounded-[4px] p-1 text-ink-3 transition-colors hover:bg-raised hover:text-ink">
             <IconX size={16} />
           </button>
         </div>
-      </div>
+      </motion.div>
       <ul className="flex flex-col gap-[2px] px-4 pt-[10px] pb-[14px]">
-        {list.map((c, i) => (
-          <motion.li key={c.label} initial={{ opacity: 0, x: -6 }} animate={{ opacity: running ? 0.4 : 1, x: 0 }} transition={{ delay: 0.08 * i }} className="flex min-h-8 flex-wrap items-center gap-x-[10px] gap-y-0.5 py-1">
-            {c.ok ? <IconCheck size={15} className="text-success" /> : <IconX size={15} className="text-danger" />}
-            <span className="text-[13px] leading-4 text-ink">{c.label}</span>
-            <span className={cn("font-mono text-[12px] leading-4", c.ok ? "text-ink-3" : "text-danger")}>{c.detail}</span>
-          </motion.li>
-        ))}
+        {list.map((c, i) => {
+          const shown = !running && i < revealed;
+          return (
+            <motion.li key={c.label} initial={{ opacity: 0, x: -6 }} animate={{ opacity: shown ? 1 : 0.45, x: 0 }} transition={{ delay: running ? 0.06 * i : 0, duration: 0.2 }} className="flex min-h-8 flex-wrap items-center gap-x-[10px] gap-y-0.5 py-1">
+              <StatusGlyph status={shown ? (c.ok ? "pass" : "fail") : "running"} size={15} />
+              <span className="text-[13px] leading-4 text-ink">{c.label}</span>
+              <AnimatePresence initial={false}>
+                {shown && (
+                  <motion.span initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }} className={cn("font-mono text-[12px] leading-4", c.ok ? "text-ink-3" : "text-danger")}>
+                    {c.detail}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.li>
+          );
+        })}
       </ul>
     </motion.section>
   );

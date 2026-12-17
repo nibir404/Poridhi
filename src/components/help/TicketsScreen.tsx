@@ -1,5 +1,7 @@
 "use client";
 
+import { Float } from "@/components/motion/micro";
+
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, MessageSquare, MessageSquareText, Plus, RotateCw } from "lucide-react";
 import Link from "next/link";
@@ -119,7 +121,9 @@ function EmptyState({ onNew }: { onNew: () => void }) {
         transition={{ type: "spring", stiffness: 300, damping: 18, delay: 0.15 }}
         className="flex size-12 items-center justify-center rounded-[2px] border border-line bg-raised text-ink-2"
       >
-        <MessageSquareText className="size-4" strokeWidth={1.8} />
+        <Float>
+          <MessageSquareText className="size-4" strokeWidth={1.8} />
+        </Float>
       </motion.span>
       <h2 className="mt-6 text-[16px] leading-5 font-medium text-ink">No tickets yet</h2>
       <p className="mt-1.5 text-[13px] leading-[18px] text-ink-3">If a lab, exam or interview gets stuck, tell us here.</p>

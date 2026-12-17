@@ -1,7 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ArrowLeft, Search, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, Search, SearchX, X } from "lucide-react";
+import { Float } from "@/components/motion/micro";
 import Link from "next/link";
 import { useId } from "react";
 import { cn } from "@/lib/cn";
@@ -82,11 +83,23 @@ export function SearchField({ value, onChange, placeholder, className }: { value
         aria-label={placeholder}
         className="min-w-0 flex-1 bg-transparent text-[14px] leading-[18px] text-ink placeholder:text-ink-3 focus:outline-none"
       />
-      {value && (
-        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="rounded-[2px] p-0.5 text-ink-4 hover:text-ink">
-          <X className="size-3.5" />
-        </button>
-      )}
+      <AnimatePresence initial={false}>
+        {value && (
+          <motion.button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => onChange("")}
+            initial={{ opacity: 0, scale: 0.5, rotate: -90 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            exit={{ opacity: 0, scale: 0.5 }}
+            whileTap={{ scale: 0.85 }}
+            transition={{ type: "spring", stiffness: 600, damping: 30 }}
+            className="rounded-[2px] p-0.5 text-ink-4 transition-colors hover:text-ink"
+          >
+            <X className="size-3.5" />
+          </motion.button>
+        )}
+      </AnimatePresence>
     </label>
   );
 }
@@ -183,7 +196,7 @@ export function SideRail<T extends string>({
             {it.count !== undefined && <span className={cn("relative shrink-0 font-mono text-ink-3", dense ? "text-[11px] leading-[14px]" : "text-[12px] leading-4")}>{it.count}</span>}
           </>
         );
-        const cls = "group relative flex h-9 shrink-0 items-center justify-between gap-3 px-2.5 text-left transition-colors";
+        const cls = "group relative flex h-9 shrink-0 items-center justify-between gap-3 rounded-[2px] px-2.5 text-left transition-[color,background-color,transform] duration-150 hover:bg-raised/50 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
         return it.href ? (
           <Link key={it.value} href={it.href} className={cls} aria-current={on ? "page" : undefined}>
             {inner}
@@ -205,7 +218,7 @@ export function ChipRow<T extends string>({ items, value, onSelect, className }:
     <div className={cn("no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6", className)} data-lenis-prevent>
       {items.map((it) => {
         const on = it.value === value;
-        const cls = cn("relative flex h-8 shrink-0 items-center gap-2 rounded-[4px] border px-3 text-[13px] transition-colors", on ? "border-transparent text-ink" : "border-line text-ink-3 hover:text-ink-2");
+        const cls = cn("relative flex h-8 shrink-0 items-center gap-2 rounded-[4px] border px-3 text-[13px] transition-[color,border-color,transform] duration-150 active:scale-[0.96]", on ? "border-transparent text-ink" : "border-line text-ink-3 hover:text-ink-2");
         const inner = (
           <>
             {on && <motion.span layoutId={`chip-${id}`} className="absolute inset-0 rounded-[4px] bg-pill" transition={{ type: "spring", stiffness: 480, damping: 40 }} />}
@@ -280,6 +293,9 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
       animate={{ opacity: 1, y: 0 }}
       className="flex flex-col items-center justify-center gap-2 rounded-[2px] border border-dashed border-line-strong bg-card/50 px-6 py-14 text-center"
     >
+      <Float className="mb-2 text-ink-4">
+        <SearchX className="size-6" strokeWidth={1.75} aria-hidden />
+      </Float>
       <div className="text-[16px] font-medium text-ink">{title}</div>
       <div className="max-w-sm text-[13px] leading-[19px] text-ink-3">{body}</div>
       {action && <div className="mt-2">{action}</div>}

@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { Info, X } from "lucide-react";
 import Link from "next/link";
 import type { BadgeTone, CanvasState, ContentItem, NodeState } from "@/data/labgroups";
@@ -46,7 +46,7 @@ const toneCls: Record<NodeState["tone"], string> = {
   locked: "border-line-soft bg-card/60",
 };
 
-export function RoadmapNode({ item, node, index, onOpen }: { item: ContentItem; node: NodeState; index: number; onOpen?: (item: ContentItem) => void }) {
+export function RoadmapNode({ item, node, index, onOpen, onHover }: { item: ContentItem; node: NodeState; index: number; onOpen?: (item: ContentItem) => void; onHover?: (index: number | null) => void }) {
   const locked = node.tone === "locked";
   const clickable = !locked && !!onOpen;
   const titleColor = node.strong || node.tone === "active" || node.tone === "ready" || node.tone === "failed" ? "text-ink" : locked ? "text-ink-3" : "text-ink-2";
@@ -59,10 +59,14 @@ export function RoadmapNode({ item, node, index, onOpen }: { item: ContentItem; 
       initial={{ opacity: 0, x: 14 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.45, ease: EASE, delay: 0.15 + index * 0.045 }}
-      whileHover={clickable ? { y: -2 } : undefined}
       whileTap={clickable ? { scale: 0.99 } : undefined}
+      onPointerEnter={onHover ? () => onHover(index) : undefined}
+      onPointerLeave={onHover ? () => onHover(null) : undefined}
+      onFocus={onHover ? () => onHover(index) : undefined}
+      onBlur={onHover ? () => onHover(null) : undefined}
       className={cn(
-        "group relative flex h-12 w-full shrink-0 items-center gap-3 rounded-[2px] border pr-3 pl-[9px] text-left transition-[border-color,background-color,box-shadow] duration-200",
+        "group relative flex h-12 w-full shrink-0 items-center gap-3 rounded-[2px] border pr-3 pl-[9px] text-left transition-[border-color,background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50",
+        clickable && "hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,0.6)]",
         toneCls[node.tone],
         clickable && node.tone !== "active" && node.tone !== "ready" && node.tone !== "failed" && node.tone !== "retake" && "hover:border-line-strong hover:bg-raised",
         clickable ? "cursor-pointer" : "cursor-default",
@@ -77,7 +81,9 @@ export function RoadmapNode({ item, node, index, onOpen }: { item: ContentItem; 
         />
       )}
       <span className={cn("flex size-[30px] shrink-0 items-center justify-center rounded-[2px] border border-line transition-colors", locked ? "text-ink-2/70" : "text-ink-2 group-hover:text-ink")}>
-        <ItemIcon type={item.type} />
+        <span className={cn("flex transition-transform duration-200 ease-out", clickable && "group-hover:-rotate-6 group-hover:scale-110")}>
+          <ItemIcon type={item.type} />
+        </span>
       </span>
       <span className="flex min-w-0 grow basis-0 flex-col gap-px">
         <span className={cn("truncate text-[13px] leading-4", titleColor, node.strong && "font-medium")}>{item.title}</span>
@@ -133,6 +139,7 @@ export function ModuleCard({ state, label, title, summary, className }: { state:
 /* ------------------------------ Preview drawer ------------------------------ */
 
 export function PreviewDrawer({ open, item, onClose, mobile }: { open: boolean; item?: ContentItem; onClose: () => void; mobile?: boolean }) {
+  const dragCtl = useDragControls();
   const isDefault = !item || item.id === "i6";
   const data = isDefault
     ? previewLab
@@ -239,10 +246,20 @@ export function PreviewDrawer({ open, item, onClose, mobile }: { open: boolean; 
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
-              transition={{ duration: 0.4, ease: EASE }}
+              transition={{ type: "spring", stiffness: 380, damping: 36 }}
+              drag="y"
+              dragControls={dragCtl}
+              dragListener={false}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.6 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 90 || info.velocity.y > 600) onClose();
+              }}
               className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[6px] border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
             >
-              <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" />
+              <div onPointerDown={(e) => dragCtl.start(e)} className="flex shrink-0 cursor-grab touch-none justify-center pt-2 pb-1 active:cursor-grabbing" aria-hidden>
+                <div className="h-1 w-10 rounded-full bg-line-strong" />
+              </div>
               {body}
             </motion.div>
           </>
@@ -261,7 +278,7 @@ export function PreviewDrawer({ open, item, onClose, mobile }: { open: boolean; 
           initial={{ x: "100%" }}
           animate={{ x: 0 }}
           exit={{ x: "100%" }}
-          transition={{ duration: 0.4, ease: EASE }}
+          transition={{ type: "spring", stiffness: 380, damping: 38 }}
           className="absolute inset-y-0 right-0 z-30 flex w-[300px] flex-col border-l border-line bg-card"
         >
           {body}

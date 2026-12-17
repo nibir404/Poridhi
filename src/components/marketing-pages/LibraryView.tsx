@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, ChevronDown, Search, SearchX } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { libraryGroups, libraryLabs, type Level, type LibraryLab } from "@/data/marketing";
@@ -18,7 +19,9 @@ const sorts = ["Most popular", "Newest", "Shortest first"] as const;
 export function LibraryView() {
   const state = useScreenState<"default" | "loading" | "empty">("default");
   const [group, setGroup] = useState<Group>("all");
-  const [query, setQuery] = useState("");
+  // ?q= pre-fills the search (target of the WebSite SearchAction in the home page JSON-LD).
+  const initialQuery = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(initialQuery);
   const [level, setLevel] = useState<(typeof levels)[number]>("Any level");
   const [sort, setSort] = useState<(typeof sorts)[number]>("Most popular");
   const [shown, setShown] = useState(6);

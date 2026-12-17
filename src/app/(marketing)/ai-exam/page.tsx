@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { ChecksPanel, ExamWindow, ScoreSnippet, StepHeader } from "@/components/marketing-pages/ExamDemo";
 import { DemoStage } from "@/components/marketing-pages/DemoStage";
 import { CenteredHero, CtaBand, FeatureColumns, MButton, PRow, dotGridFine } from "@/components/marketing-pages/primitives";
 import { cn } from "@/lib/cn";
 
-export const metadata: Metadata = { title: "AI exam", description: "A real task on a real Linux machine, in steps. Checks read the machine and you get a score for every step." };
+export const metadata: Metadata = pageMeta({ title: "AI exam", description: "A real task on a real Linux machine, in steps. Checks read the machine and you get a score for every step.", path: "/ai-exam" });
 
 export default function AiExamPage() {
   return (
