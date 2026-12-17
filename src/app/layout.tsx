@@ -39,11 +39,13 @@ export const metadata: Metadata = {
     url: "/",
     title: `${siteName} — ${siteTagline}`,
     description: siteDescription,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${siteName} — ${siteTagline}` }],
   },
   twitter: {
     card: "summary_large_image",
     title: `${siteName} — ${siteTagline}`,
     description: siteDescription,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${siteName} — ${siteTagline}` }],
   },
   robots: {
     index: true,

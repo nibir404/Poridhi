@@ -203,9 +203,6 @@ export function SiteNav() {
               </Magnetic>
             ) : (
               <>
-                <Link href="/sign-in" className="hidden px-2 text-[14px] leading-[18px] text-ink-3 transition-colors hover:text-ink md:block">
-                  Try the demo
-                </Link>
                 <Link href="/sign-in" className="hidden px-2 text-[14px] leading-[18px] text-ink transition-opacity hover:opacity-80 sm:block">
                   Sign in
                 </Link>
@@ -358,9 +355,6 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
                   Start free
                 </Link>
               </div>
-              <Link href="/sign-in" onClick={onClose} className="text-center text-[14px] leading-[18px] text-ink-3 transition-colors hover:text-ink">
-                Try the demo
-              </Link>
             </div>
           )}
         </motion.div>

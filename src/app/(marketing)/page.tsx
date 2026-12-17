@@ -22,11 +22,13 @@ import Cta from "@/components/marketing/home/Cta";
 const homeDescription =
   "Every lab guide is free to read. Pay when you want a real machine to run it on. 700+ hands-on labs, AI exams and AI interviews.";
 
+const homeImage = { url: "/opengraph-image", width: 1200, height: 630, alt: `${siteName} — ${siteTagline}` };
+
 export const metadata: Metadata = {
   ...pageMeta({ title: "Hands-on labs on real machines", description: homeDescription, path: "/" }),
   title: { absolute: `${siteName} — ${siteTagline}` },
-  openGraph: { type: "website", siteName, locale: "en_US", url: "/", title: `${siteName} — ${siteTagline}`, description: homeDescription },
-  twitter: { card: "summary_large_image", title: `${siteName} — ${siteTagline}`, description: homeDescription },
+  openGraph: { type: "website", siteName, locale: "en_US", url: "/", title: `${siteName} — ${siteTagline}`, description: homeDescription, images: [homeImage] },
+  twitter: { card: "summary_large_image", title: `${siteName} — ${siteTagline}`, description: homeDescription, images: [homeImage] },
 };
 
 const structuredData = [
