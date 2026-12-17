@@ -2,11 +2,12 @@
 
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, Star, Video, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui";
 import { useScreenState } from "@/components/dev/StateSwitcher";
 import { CourseMark, type CourseKey } from "@/components/profile/logos";
-import { Modal, Toast } from "@/components/profile/primitives";
+import { Modal } from "@/components/profile/primitives";
+import { useToast } from "@/components/feedback/Toaster";
 import { labOptions, pastSessions, sessionTopics, upcomingSessions, weeks, type Session, type Slot } from "@/data/help";
 import { cn } from "@/lib/cn";
 import { HelpHeader } from "./HelpHeader";
@@ -30,8 +31,7 @@ function Sessions({ state }: { state: ScreenState }) {
   const [shareSession, setShareSession] = useState(true);
   const [booking, setBooking] = useState(false);
   const [upcoming, setUpcoming] = useState<Session[]>(upcomingSessions);
-  const [toast, setToast] = useState<string | null>(null);
-  const closeToast = useCallback(() => setToast(null), []);
+  const toast = useToast();
 
   const days = weeks[week].days;
   const day = days.find((d) => d.key === dayKey) ?? days[0];
@@ -39,12 +39,52 @@ function Sessions({ state }: { state: ScreenState }) {
   const labInfo = labOptions.find((l) => l.value === lab)!;
   const booked = view !== "pick";
 
+  const when = slot ? `${day.label.split(" ").slice(0, 3).join(" ")} · ${slot.time}` : "Sat 19 Dec · 8:30 PM";
+  const taName = slot?.taName ?? "Nusrat Jahan";
+
+  /** Builds and downloads an .ics file so "Add to calendar" really adds it. */
+  const addToCalendar = () => {
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Poridhi//TA session//EN",
+      "BEGIN:VEVENT",
+      `UID:ta-${Date.now()}@poridhi.io`,
+      "DTSTART:20261219T143000Z",
+      "DTEND:20261219T150000Z",
+      `SUMMARY:Poridhi TA session with ${taName}`,
+      `DESCRIPTION:${labInfo.label} · Join from Help → TA sessions 5 min before start.`,
+      "BEGIN:VALARM",
+      "TRIGGER:-PT15M",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:TA session in 15 minutes",
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "poridhi-ta-session.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast.success("Added to your calendar", { description: `${when} · reminder 15 min before` });
+  };
+
   const confirm = async () => {
     setBooking(true);
-    await new Promise((r) => setTimeout(r, 700));
+    const id = toast.loading("Booking your session…", { description: `${taName} · ${when}` });
+    await new Promise((r) => setTimeout(r, 900));
     setBooking(false);
     setConfirmOpen(false);
     setView("booked");
+    toast.update(id, {
+      tone: "success",
+      title: `You're booked with ${taName.split(" ")[0]}`,
+      description: `${when} · 30 min · ${labInfo.label}`,
+      action: { label: "Add to calendar", onClick: addToCalendar },
+      duration: 6000,
+    });
     if (slot) {
       setUpcoming((u) => (u.some((x) => x.id === "new") ? u : [{ id: "new", dow: day.dow === "TODAY" ? "THU" : day.dow, date: String(day.date), title: labInfo.label, ta: slot.taName ?? "", time: rangeFor(slot.time), startsInSec: 20 }, ...u.filter((x) => x.id !== "s1")]));
     }
@@ -198,7 +238,7 @@ function Sessions({ state }: { state: ScreenState }) {
               <BookedBanner
                 ta={slot?.taName ?? "Nusrat Jahan"}
                 detail={slot ? `${day.label} · ${slot.time} · 30 min · ${labInfo.label}` : "Sat 19 Dec · 8:30 PM · 30 min · Lab 04 · Users and groups"}
-                onCalendar={() => setToast("Added to Google Calendar")}
+                onCalendar={addToCalendar}
                 onDone={() => setView("upcoming")}
               />
             )}
@@ -209,11 +249,34 @@ function Sessions({ state }: { state: ScreenState }) {
               upcoming
               footer="Join opens 5 min before start"
               onCancel={(id) => {
+                const removed = upcoming.find((x) => x.id === id);
+                const dayName = removed ? removed.dow.charAt(0) + removed.dow.slice(1).toLowerCase() : "";
+                const index = upcoming.findIndex((x) => x.id === id);
                 setUpcoming((u) => u.filter((x) => x.id !== id));
-                setToast("Session cancelled · slot released");
+                toast.warning("Session cancelled", {
+                  description: removed ? `${dayName} ${removed.date} with ${removed.ta.split(" ")[0]} · slot released` : "Slot released",
+                  duration: 6000,
+                  action: removed
+                    ? {
+                        label: "Undo",
+                        onClick: () => {
+                          setUpcoming((u) => (u.some((x) => x.id === id) ? u : [...u.slice(0, index), removed, ...u.slice(index)]));
+                          toast.success("Booking restored", { description: `${dayName} ${removed.date} · ${removed.time}` });
+                        },
+                      }
+                    : undefined,
+                });
+              }}
+              onReschedule={(id) => {
+                const s0 = upcoming.find((x) => x.id === id);
+                setView("pick");
+                toast.info("Pick a new time", { description: s0 ? `Your ${s0.dow} ${s0.date} slot stays booked until you confirm a new one.` : undefined });
+              }}
+              onJoin={(title) => {
+                toast.promise(new Promise((r) => setTimeout(r, 1200)), { loading: "Connecting you to the session…", success: `You're in · ${title}`, error: "Couldn't join" });
               }}
             />
-            {view === "upcoming" && <SessionList title="Past" meta="6 sessions · 3h total" rows={pastSessions} onFeedback={() => setToast("Thanks — feedback sent")} />}
+            {view === "upcoming" && <SessionList title="Past" meta="6 sessions · 3h total" rows={pastSessions} onFeedback={(stars) => toast.success("Thanks for the feedback", { description: `You rated the session ${stars}/5. It helps TAs get better.` })} />}
           </motion.div>
         )}
       </AnimatePresence>
@@ -277,9 +340,6 @@ function Sessions({ state }: { state: ScreenState }) {
         </footer>
       </Modal>
 
-      <Toast open={!!toast} onClose={closeToast} duration={3000}>
-        {toast}
-      </Toast>
     </div>
   );
 }
@@ -348,7 +408,7 @@ function BookedBanner({ ta, detail, onCalendar, onDone }: { ta: string; detail: 
 }
 
 /** Join button that unlocks when the countdown hits zero. */
-function JoinButton({ startsInSec }: { startsInSec?: number }) {
+function JoinButton({ startsInSec, onJoin }: { startsInSec?: number; onJoin?: () => void }) {
   const [left, setLeft] = useState(startsInSec ?? Infinity);
   useEffect(() => {
     if (!Number.isFinite(left) || left <= 0) return;
@@ -360,6 +420,7 @@ function JoinButton({ startsInSec }: { startsInSec?: number }) {
   return (
     <motion.button
       disabled={!live}
+      onClick={() => live && onJoin?.()}
       animate={live ? { scale: [1, 1.06, 1] } : {}}
       transition={{ duration: 0.4 }}
       className={cn(
@@ -374,7 +435,7 @@ function JoinButton({ startsInSec }: { startsInSec?: number }) {
   );
 }
 
-function RowMenu({ onCancel }: { onCancel: () => void }) {
+function RowMenu({ onCancel, onReschedule }: { onCancel: () => void; onReschedule?: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -384,7 +445,7 @@ function RowMenu({ onCancel }: { onCancel: () => void }) {
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="absolute top-[calc(100%+4px)] right-0 z-20 w-40 rounded-[4px] border border-line-strong bg-raised p-1 shadow-xl shadow-black/50">
-            <button onClick={() => setOpen(false)} className="flex h-8 w-full items-center rounded-[3px] px-2 text-[13px] text-ink-2 hover:bg-pill hover:text-ink">Reschedule</button>
+            <button onClick={() => { setOpen(false); onReschedule?.(); }} className="flex h-8 w-full items-center rounded-[3px] px-2 text-[13px] text-ink-2 hover:bg-pill hover:text-ink">Reschedule</button>
             <button onClick={() => { setOpen(false); onCancel(); }} className="flex h-8 w-full items-center rounded-[3px] px-2 text-[13px] text-danger hover:bg-danger-tint">Cancel session</button>
           </motion.div>
         )}
@@ -406,7 +467,7 @@ function Rating({ value }: { value: number }) {
   );
 }
 
-function FeedbackStars({ onRate }: { onRate: () => void }) {
+function FeedbackStars({ onRate }: { onRate: (stars: number) => void }) {
   const [hover, setHover] = useState(0);
   const [value, setValue] = useState(0);
   const [open, setOpen] = useState(false);
@@ -420,7 +481,7 @@ function FeedbackStars({ onRate }: { onRate: () => void }) {
   return (
     <span className="flex gap-1" onMouseLeave={() => setHover(0)}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <motion.button key={i} whileHover={{ scale: 1.2 }} whileTap={{ scale: 0.9 }} aria-label={`${i + 1} stars`} onMouseEnter={() => setHover(i + 1)} onClick={() => { setValue(i + 1); onRate(); }}>
+        <motion.button key={i} whileHover={{ scale: 1.2 }} whileTap={{ scale: 0.9 }} aria-label={`${i + 1} stars`} onMouseEnter={() => setHover(i + 1)} onClick={() => { setValue(i + 1); onRate(i + 1); }}>
           <Star className={cn("size-5", i < hover ? "fill-warning text-warning" : "text-ink-3")} strokeWidth={1.6} />
         </motion.button>
       ))}
@@ -428,7 +489,27 @@ function FeedbackStars({ onRate }: { onRate: () => void }) {
   );
 }
 
-function SessionList({ title, meta, rows, upcoming, footer, onCancel, onFeedback }: { title: string; meta: string; rows: Session[]; upcoming?: boolean; footer?: string; onCancel?: (id: string) => void; onFeedback?: () => void }) {
+function SessionList({
+  title,
+  meta,
+  rows,
+  upcoming,
+  footer,
+  onCancel,
+  onReschedule,
+  onJoin,
+  onFeedback,
+}: {
+  title: string;
+  meta: string;
+  rows: Session[];
+  upcoming?: boolean;
+  footer?: string;
+  onCancel?: (id: string) => void;
+  onReschedule?: (id: string) => void;
+  onJoin?: (title: string) => void;
+  onFeedback?: (stars: number) => void;
+}) {
   const list = useMemo(() => rows, [rows]);
   return (
     <section className="rounded-[2px] border border-line bg-card">
@@ -462,13 +543,13 @@ function SessionList({ title, meta, rows, upcoming, footer, onCancel, onFeedback
                   <div className="flex shrink-0 items-center justify-end gap-2 md:w-[200px]">
                     {upcoming ? (
                       <>
-                        <JoinButton startsInSec={s.startsInSec} />
-                        <RowMenu onCancel={() => onCancel?.(s.id)} />
+                        <JoinButton startsInSec={s.startsInSec} onJoin={() => onJoin?.(s.title)} />
+                        <RowMenu onCancel={() => onCancel?.(s.id)} onReschedule={() => onReschedule?.(s.id)} />
                       </>
                     ) : s.rating ? (
                       <Rating value={s.rating} />
                     ) : (
-                      <FeedbackStars onRate={() => onFeedback?.()} />
+                      <FeedbackStars onRate={(n) => onFeedback?.(n)} />
                     )}
                   </div>
                 </div>
