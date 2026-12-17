@@ -1,13 +1,13 @@
-import AppShell from "@/components/app/AppShell";
-import LeaderboardDesign from "@/design/LeaderboardDesign";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { LeaderboardScreen } from "@/components/leaderboard/LeaderboardScreen";
 
-export const metadata = { title: "Leaderboard · Poridhi" };
+export const metadata: Metadata = { title: "Leaderboard" };
 
-/** The leaderboard is for signed-in learners: it lives in the app, under the app header. */
-export default function Page() {
+export default function LeaderboardPage() {
   return (
-    <AppShell screen="Leaderboard" width={1440}>
-      <LeaderboardDesign />
-    </AppShell>
+    <Suspense fallback={null}>
+      <LeaderboardScreen />
+    </Suspense>
   );
 }

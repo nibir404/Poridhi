@@ -1,26 +1,37 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono } from "next/font/google";
+import { Inter, Inter_Tight } from "next/font/google";
+import { Providers } from "@/components/providers/Providers";
+import { themeScript } from "@/components/providers/Theme";
 import "./globals.css";
-import SmoothScroll from "@/components/motion/SmoothScroll";
-import BootLoader from "@/components/layout/BootLoader";
 
-const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FFFFFF" };
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const interTight = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Poridhi — Learn cloud, DevOps and AI engineering in real lab machines",
-  description:
-    "Every guide is free. Pro adds real Linux VMs, AI interviews and AI exams. Earn certificates and coins you can redeem for lab time.",
+  title: { default: "Poridhi — Hands-on labs on real machines", template: "%s · Poridhi" },
+  description: "Break it. Fix it. Then you own it. 700+ hands-on labs on real machines, AI exams and AI interviews.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#080907" },
+    { media: "(prefers-color-scheme: light)", color: "#ececE6" },
+  ],
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-puku-theme="light" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("pd-theme");if(t!=="dark")t="light";var d=document.documentElement;d.dataset.theme=t;d.dataset.pukuTheme=t==="dark"?"dark":"light"}catch(e){}` }} /></head>
-      <body className={mono.variable} suppressHydrationWarning>
-        <BootLoader />
-        <SmoothScroll>{children}</SmoothScroll>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${inter.variable} ${interTight.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

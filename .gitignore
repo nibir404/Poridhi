@@ -39,14 +39,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# local tooling
-.claude/
-.DS_Store
-
-# Licensed font: not redistributed in this public repo (see README)
-/public/fonts/Matter.ttf
-
-# Licensed font
-/public/fonts/TX-02.ttf
-/public/fonts/*.woff2

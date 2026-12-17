@@ -1,14 +1,13 @@
-import AppShell from "@/components/app/AppShell";
-import Dashboard from "@/design/app/Dashboard";
-import DashboardViz from "@/components/app/DashboardViz";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { HomeScreen } from "@/components/home/HomeScreen";
 
-export const metadata = { title: "Dashboard · Poridhi" };
+export const metadata: Metadata = { title: "Home" };
 
-export default function Page() {
+export default function AppHomePage() {
   return (
-    <AppShell screen="Dashboard">
-      <Dashboard />
-      <DashboardViz />
-    </AppShell>
+    <Suspense fallback={null}>
+      <HomeScreen />
+    </Suspense>
   );
 }

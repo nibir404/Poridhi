@@ -1,34 +1,37 @@
 {
-  "name": "poridhi",
-  "version": "2.9.0",
+  "name": "web",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "lint": "eslint"
   },
   "dependencies": {
-    "@react-three/drei": "10.0.6",
-    "@react-three/fiber": "9.1.2",
-    "framer-motion": "^11.18.2",
-    "gsap": "3.12.5",
-    "lenis": "1.1.20",
-    "next": "^15.5.29",
+    "@gsap/react": "^2.1.2",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "clsx": "^2.1.1",
+    "framer-motion": "^15.0.3",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.31",
+    "lucide-react": "^1.94.0",
+    "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "three": "0.169.0"
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "0.169.0",
+    "@types/three": "^0.187.0",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.29",
     "tailwindcss": "^4",
     "typescript": "^5"
-  },
-  "overrides": {
-    "postcss": "^8.5.33",
-    "sharp": "^0.35.5"
   }
 }
