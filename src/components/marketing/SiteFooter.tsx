@@ -17,7 +17,7 @@ const columns = [
     ],
   },
   {
-    title: "Practice",
+    title: "Prove your skills",
     links: [
       { label: "AI exam", href: "/ai-exam" },
       { label: "AI interview", href: "/ai-interview" },

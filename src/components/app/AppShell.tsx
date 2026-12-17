@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, LifeBuoy, BookOpen, Code2, Flame, Layers, LayoutGrid, Menu, Search, Trophy, Activity, Circle, X } from "lucide-react";
+import { Bell, LifeBuoy, BookOpen, Flame, Layers, LayoutGrid, Menu, Search, Trophy, Activity, Circle, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -82,11 +82,6 @@ export function TabNavbar({
             </Link>
           );
         })}
-        <span className="mx-1.5 h-[18px] w-px bg-line-soft" />
-        <span className="flex h-8 items-center gap-[9px] rounded-[4px] px-2.5 text-[13px] whitespace-nowrap text-ink-4 xl:px-3" title="Practice · coming soon">
-          <Code2 className="size-[15px]" strokeWidth={1.8} />
-          <span className="hidden xl:inline">Practice</span>
-        </span>
       </nav>
 
       <div className="flex-1" />
