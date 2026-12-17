@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { user } from "@/data/user";
 import { ThemeToggle } from "@/components/providers/Theme";
 import { NotificationBell } from "@/components/feedback/NotificationCenter";
+import { ProfileMenu } from "./ProfileMenu";
 
 export type NavKey = "home" | "groups" | "library" | "progress" | "leaderboard" | "practice" | "none";
 
@@ -110,9 +111,7 @@ export function TabNavbar({
         <span className="hidden sm:block">
           <NotificationBell />
         </span>
-        <Link href="/app/profile" aria-label="Profile" className={cn("flex size-7 items-center justify-center rounded-full bg-accent text-[11px] text-on-accent transition-shadow btn-sheen", path.startsWith("/app/profile") || path.startsWith("/app/settings") || path.startsWith("/app/help") ? "ring-2 ring-accent ring-offset-2 ring-offset-window" : "")}>
-          {user.initials}
-        </Link>
+        <ProfileMenu />
         <button aria-label="Menu" onClick={() => setOpen((v) => !v)} className="flex size-8 items-center justify-center rounded-[4px] text-ink-2 hover:bg-raised lg:hidden">
           {open ? <X className="size-4" /> : <Menu className="size-4" />}
         </button>
