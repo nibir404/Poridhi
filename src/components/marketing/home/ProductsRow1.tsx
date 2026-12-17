@@ -223,7 +223,7 @@ export default function ProductsRow1() {
           title="Lab library"
           body="700+ labs across AWS, Docker, Kubernetes, Terraform and CI/CD. Every one is free to read."
           primary={{ label: "Browse labs", href: "/library" }}
-          secondary={{ label: "See lab groups", href: "/library?view=groups" }}
+          secondary={{ label: "See lab groups", href: "/lab-groups" }}
         />
       </ProductGrid>
     </Row>

@@ -117,7 +117,7 @@ export function LabGroupsView({ variant = "groups" }: { variant?: "groups" | "li
           {nothing ? (
             <EmptyState
               title={`No lab groups match “${query || TOPICS.find((t) => t.value === topic)?.label}”`}
-              body="Try a shorter word, or clear the filters to see all 37 groups."
+              body={`Try a shorter word, or clear the filters to see all ${pool.length} groups.`}
               action={
                 <button
                   type="button"

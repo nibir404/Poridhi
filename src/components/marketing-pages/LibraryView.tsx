@@ -1,31 +1,81 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, ChevronDown, Search, SearchX } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Search, SearchX, X } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { libraryGroups, libraryLabs, type Level, type LibraryLab } from "@/data/marketing";
+import { libraryGroups, libraryLabs, type Level, type LibTopic, type LibraryLab } from "@/data/marketing";
 import { useScreenState } from "@/components/dev/StateSwitcher";
 import { Spotlight } from "@/components/motion";
-import { BrandIcon, brandColor, type Brand } from "./BrandIcon";
+import { BrandIcon, brandColor } from "./BrandIcon";
 import { PRow, dotGrid, gutter } from "./primitives";
 
-type Group = "all" | Brand;
+type TopicFilter = "all" | LibTopic;
 const levels: ("Any level" | Level)[] = ["Any level", "Beginner", "Intermediate", "Advanced"];
 const sorts = ["Most popular", "Newest", "Shortest first"] as const;
 
+const TOPIC_ALIASES: Record<string, LibTopic> = { bash: "linux", k8s: "kubernetes", tf: "terraform", "ci-cd": "cicd", network: "networking" };
+const topicLabel = (t: LibTopic) => libraryGroups.find((g) => g.value === t)?.label ?? t;
+
+/** ?topic= (or the older ?group= / ?track=) → a library topic, if it names one. */
+function parseTopic(params: URLSearchParams): TopicFilter {
+  for (const key of ["topic", "group", "track"]) {
+    const raw = params.get(key)?.toLowerCase();
+    if (!raw) continue;
+    const t: string = TOPIC_ALIASES[raw] ?? raw;
+    const hit = libraryGroups.find((g) => g.value !== "all" && g.value === t);
+    if (hit) return hit.value;
+  }
+  return "all";
+}
+function parseLevel(params: URLSearchParams): (typeof levels)[number] {
+  const raw = params.get("level")?.toLowerCase();
+  return levels.find((l) => l !== "Any level" && l.toLowerCase() === raw) ?? "Any level";
+}
+
 export function LibraryView() {
   const state = useScreenState<"default" | "loading" | "empty">("default");
-  const [group, setGroup] = useState<Group>("all");
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+
+  // The URL is the source of truth for topic, level, price and type, so mega-menu
+  // links (/library?topic=docker) work even when the library is already open.
+  const topic = parseTopic(params);
+  const level = parseLevel(params);
+  const freeOnly = params.get("price") === "free";
+  const playgrounds = params.get("type") === "playground";
+
   // ?q= pre-fills the search (target of the WebSite SearchAction in the home page JSON-LD).
-  const initialQuery = useSearchParams().get("q") ?? "";
+  const initialQuery = params.get("q") ?? "";
   const [query, setQuery] = useState(initialQuery);
-  const [level, setLevel] = useState<(typeof levels)[number]>("Any level");
   const [sort, setSort] = useState<(typeof sorts)[number]>("Most popular");
   const [shown, setShown] = useState(6);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setQuery(initialQuery), [initialQuery]);
+
+  const setParams = useCallback(
+    (changes: Record<string, string | null>) => {
+      const next = new URLSearchParams(params.toString());
+      for (const [k, v] of Object.entries(changes)) {
+        if (v === null) next.delete(k);
+        else next.set(k, v);
+      }
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      setShown(6);
+    },
+    [params, pathname, router],
+  );
+  const setTopic = (t: TopicFilter) => setParams({ topic: t === "all" ? null : t, group: null, track: null });
+  const setLevel = (l: (typeof levels)[number]) => setParams({ level: l === "Any level" ? null : l.toLowerCase() });
+  const clearAll = () => {
+    setQuery("");
+    setParams({ topic: null, group: null, track: null, level: null, price: null, type: null, q: null });
+  };
 
   useEffect(() => {
     if (state === "empty") setQuery("helm chart rollback");
@@ -46,14 +96,24 @@ export function LibraryView() {
     const q = query.trim().toLowerCase();
     let list = libraryLabs.filter(
       (l) =>
-        (group === "all" || l.brand === group) &&
+        (topic === "all" || l.topic === topic) &&
         (level === "Any level" || l.level === level) &&
-        (!q || `${l.title} ${l.summary} ${l.group}`.toLowerCase().includes(q)),
+        (!freeOnly || l.free) &&
+        (!playgrounds || l.kind === "playground") &&
+        (!q || `${l.title} ${l.summary} ${l.group} ${l.topic}`.toLowerCase().includes(q)),
     );
     if (sort === "Shortest first") list = [...list].sort((a, b) => a.minutes - b.minutes);
     if (sort === "Newest") list = [...list].reverse();
     return list;
-  }, [group, level, query, sort]);
+  }, [topic, level, freeOnly, playgrounds, query, sort]);
+
+  const chips: { key: string; label: string; clear: () => void }[] = [
+    ...(topic !== "all" ? [{ key: "topic", label: topicLabel(topic), clear: () => setTopic("all") }] : []),
+    ...(level !== "Any level" ? [{ key: "level", label: level, clear: () => setLevel("Any level") }] : []),
+    ...(freeOnly ? [{ key: "price", label: "Free labs", clear: () => setParams({ price: null }) }] : []),
+    ...(playgrounds ? [{ key: "type", label: "Playgrounds", clear: () => setParams({ type: null }) }] : []),
+  ];
+  const unfiltered = chips.length === 0 && !query;
 
   const visible = filtered.slice(0, shown);
 
@@ -62,8 +122,14 @@ export function LibraryView() {
       {/* Header */}
       <PRow innerClassName={cn("flex flex-col gap-6 pt-14 pb-12 lg:flex-row lg:items-end lg:justify-between lg:pt-[72px]", gutter, dotGrid)}>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col gap-[14px]">
-          <h1 className="text-[40px] leading-[44px] font-medium tracking-[-0.035em] text-ink sm:text-[52px] sm:leading-[56px]">Lab library</h1>
-          <p className="max-w-[520px] text-[17px] leading-[26px] text-ink-3">700+ labs in lab groups and modules. Every guide is free to read. Launch one when you want a real machine.</p>
+          <h1 className="text-[40px] leading-[44px] font-medium tracking-[-0.035em] text-ink sm:text-[52px] sm:leading-[56px]">{playgrounds ? "Playgrounds" : freeOnly ? "Free labs" : topic !== "all" ? `${topicLabel(topic)} labs` : "Lab library"}</h1>
+          <p className="max-w-[520px] text-[17px] leading-[26px] text-ink-3">
+            {playgrounds
+              ? "Open machines with the tools already installed and no checks. Spin one up, try an idea, throw it away."
+              : freeOnly
+                ? "Labs you can launch on the free plan. Every guide in the library is free to read."
+                : "700+ labs in lab groups and modules. Every guide is free to read. Launch one when you want a real machine."}
+          </p>
         </motion.div>
         <motion.label
           initial={{ opacity: 0, y: 16 }}
@@ -89,35 +155,60 @@ export function LibraryView() {
 
       {/* Filters */}
       <PRow innerClassName={cn("flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between", gutter)}>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Lab groups">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Topics">
           {libraryGroups.map((g) => {
-            const active = g.value === group;
+            const active = g.value === topic;
             return (
               <button
                 key={g.value}
                 role="tab"
                 aria-selected={active}
-                onClick={() => {
-                  setGroup(g.value);
-                  setShown(6);
-                }}
+                onClick={() => setTopic(g.value)}
                 className={cn(
                   "relative flex h-10 shrink-0 items-center gap-2 rounded-[6px] border px-[14px] text-[14px] leading-[18px] transition-colors active:scale-[0.97]",
                   active ? "border-transparent font-medium text-on-accent" : "border-line-strong bg-raised text-ink hover:border-ink-4",
                 )}
               >
                 {active && <motion.span layoutId="lib-group" className="absolute inset-0 rounded-[6px] bg-accent" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-                {g.value !== "all" && <BrandIcon brand={g.value} className="relative" />}
+                {g.brand && <BrandIcon brand={g.brand} className="relative" />}
                 <span className="relative">{g.label}</span>
               </button>
             );
           })}
         </div>
         <div className="flex gap-2">
-          <Dropdown value={level} options={levels} onChange={(v) => setLevel(v)} label={level === "Any level" ? "Level" : level} />
+          <Dropdown value={level} options={levels} onChange={setLevel} label={level === "Any level" ? "Level" : level} />
           <Dropdown value={sort} options={sorts} onChange={(v) => setSort(v)} label={sort} />
         </div>
       </PRow>
+
+      {/* Active filters */}
+      <AnimatePresence initial={false}>
+        {chips.length > 0 && (
+          <motion.div key="filters" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+            <PRow innerClassName={cn("flex flex-wrap items-center gap-2 py-3", gutter)}>
+              <span className="font-mono text-[12px] leading-4 text-ink-3">Filtered by:</span>
+              {chips.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={c.clear}
+                  aria-label={`Remove filter ${c.label}`}
+                  className="group/chip flex h-8 items-center gap-1.5 rounded-[4px] border border-line-strong bg-raised pr-2 pl-3 text-[13px] leading-4 text-ink transition-colors hover:border-ink-4"
+                >
+                  {c.label}
+                  <X className="size-3.5 text-ink-3 transition-colors group-hover/chip:text-ink" />
+                </button>
+              ))}
+              {chips.length > 1 && (
+                <button type="button" onClick={clearAll} className="h-8 px-2 text-[13px] leading-4 text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline">
+                  Clear all
+                </button>
+              )}
+            </PRow>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Grid */}
       <PRow innerClassName="overflow-hidden">
@@ -139,14 +230,10 @@ export function LibraryView() {
             <span className="flex size-12 items-center justify-center rounded-[10px] border border-line-strong bg-raised">
               <SearchX className="size-5 text-ink-3" />
             </span>
-            <div className="text-[20px] leading-6 font-medium text-ink">No labs match “{query}”</div>
+            <div className="text-[20px] leading-6 font-medium text-ink">{query ? `No labs match “${query}”` : "No labs match these filters"}</div>
             <p className="max-w-[360px] text-[15px] leading-[22px] text-ink-3">Try a tool name like Docker or Terraform, or clear the filters to see all 700+ labs.</p>
             <button
-              onClick={() => {
-                setQuery("");
-                setGroup("all");
-                setLevel("Any level");
-              }}
+              onClick={clearAll}
               className="mt-1 h-10 rounded-[6px] border border-line-strong bg-raised px-5 text-[15px] text-ink transition-colors hover:border-ink-4"
             >
               Clear filters
@@ -166,7 +253,7 @@ export function LibraryView() {
       {/* Load more */}
       <PRow innerClassName="flex flex-col items-center gap-[14px] pt-12 pb-[72px]">
         <div className="font-mono text-[12px] leading-4 text-ink-3">
-          Showing {Math.min(shown, filtered.length)} of {group === "all" && !query && level === "Any level" ? "700+" : filtered.length} labs
+          Showing {Math.min(shown, filtered.length)} of {unfiltered ? "700+" : filtered.length} labs
         </div>
         <button
           disabled={shown >= filtered.length}
@@ -210,7 +297,7 @@ function LabCell({ lab, index }: { lab: LibraryLab; index: number }) {
             {lab.group} · {lab.level} · {lab.minutes} min
           </span>
           <span className="flex shrink-0 items-center gap-[6px] text-[13px] leading-4 text-success">
-            Read free
+            {lab.kind === "playground" ? "Open playground" : "Read free"}
             <ArrowRight className="size-3.5 transition-transform duration-200 group-hover/lab:translate-x-0.5" />
           </span>
         </div>

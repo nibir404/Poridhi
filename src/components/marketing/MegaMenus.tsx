@@ -38,7 +38,7 @@ const col = {
 
 export function ExploreMenu({ onNavigate, compact }: { onNavigate?: () => void; compact?: boolean }) {
   const cols = [
-    { title: "Roadmap", sub: "Every module from first lab to certificate", cta: "Open the roadmap", href: "/library", art: <RoadmapArt /> },
+    { title: "Roadmap", sub: "Every module from first lab to certificate", cta: "Open the roadmap", href: "/lab-groups/kubernetes-aws-devops#modules", art: <RoadmapArt /> },
     { title: "AI exam", sub: "Fix a broken setup, then explain it", cta: "See an example", href: "/ai-exam", art: <ExamArt /> },
     { title: "AI interview", sub: "Talk it through, out loud", cta: "Hear a sample", href: "/ai-interview", art: <InterviewArt /> },
     { title: "Leaderboard", sub: "Coins for labs, exams and interviews", cta: "See the leaderboard", href: "/leaderboard", art: <LeaderArt /> },
@@ -181,11 +181,11 @@ type LabRow = { title: string; meta: string; icon: React.ReactNode; href: string
 const b = (n: BrandName, size = 20) => <BrandIcon name={n} size={size} />;
 
 const popular: LabRow[] = [
-  { title: "Mastering AWS & DevOps S4", meta: "31 modules · 99+ labs", icon: b("aws", 22), href: "/library?group=aws-devops" },
-  { title: "Kubernetes and AWS for DevOps Engineers", meta: "25 modules · 99+ labs", icon: b("kubernetes", 22), href: "/library?group=k8s-aws" },
-  { title: "Forward Deployed Engineer", meta: "10 modules · 67 labs", icon: b("anthropic"), href: "/library?group=fde" },
-  { title: "System Design Labs Using AWS", meta: "20 modules · 99+ labs", icon: b("scala"), href: "/library?group=system-design" },
-  { title: "MLOps With Cloud", meta: "20 modules · 99+ labs", icon: b("mlflow"), href: "/library?group=mlops" },
+  { title: "Mastering AWS & DevOps S4", meta: "31 modules · 99+ labs", icon: b("aws", 22), href: "/lab-groups/mastering-aws-devops-s4" },
+  { title: "Kubernetes and AWS for DevOps Engineers", meta: "25 modules · 99+ labs", icon: b("kubernetes", 22), href: "/lab-groups/kubernetes-aws-devops" },
+  { title: "Forward Deployed Engineer", meta: "10 modules · 67 labs", icon: b("anthropic"), href: "/lab-groups/forward-deployed-engineer" },
+  { title: "System Design Labs Using AWS", meta: "20 modules · 99+ labs", icon: b("scala"), href: "/lab-groups/system-design-aws" },
+  { title: "MLOps With Cloud", meta: "20 modules · 99+ labs", icon: b("mlflow"), href: "/lab-groups/mlops-with-cloud" },
 ];
 const topics: LabRow[] = [
   { title: "Linux and Bash", meta: "96 labs", icon: b("bash"), href: "/library?topic=linux" },
@@ -195,11 +195,11 @@ const topics: LabRow[] = [
   { title: "Terraform", meta: "121 labs", icon: b("terraform", 22), href: "/library?topic=terraform" },
 ];
 const short: LabRow[] = [
-  { title: "Container Networking", meta: "1 module · 9 labs", icon: b("docker", 22), href: "/library?group=container-networking" },
-  { title: "Build VXLAN Overlays", meta: "1 module · 5 labs", icon: <OverlayIcon />, href: "/library?group=vxlan" },
-  { title: "MySQL Scaling with ProxySQL", meta: "1 module · 6 labs", icon: <DatabaseIcon />, href: "/library?group=proxysql" },
-  { title: "Monitoring Go with Prometheus", meta: "1 module · 7 labs", icon: b("prometheus"), href: "/library?group=prometheus" },
-  { title: "Scalable Web Scraping", meta: "2 modules · 17 labs", icon: b("python"), href: "/library?group=web-scraping" },
+  { title: "Container Networking", meta: "1 module · 9 labs", icon: b("docker", 22), href: "/lab-groups/container-networking" },
+  { title: "Build VXLAN Overlays", meta: "1 module · 5 labs", icon: <OverlayIcon />, href: "/lab-groups/build-vxlan-overlays" },
+  { title: "MySQL Scaling with ProxySQL", meta: "1 module · 6 labs", icon: <DatabaseIcon />, href: "/lab-groups/mysql-scaling-proxysql" },
+  { title: "Monitoring Go with Prometheus", meta: "1 module · 7 labs", icon: b("prometheus"), href: "/lab-groups/monitoring-go-prometheus" },
+  { title: "Scalable Web Scraping", meta: "2 modules · 17 labs", icon: b("python"), href: "/lab-groups/scalable-web-scraping" },
 ];
 
 function LabRows({ rows, onNavigate, firstActive }: { rows: LabRow[]; onNavigate?: () => void; firstActive?: boolean }) {
@@ -230,7 +230,7 @@ function LabRows({ rows, onNavigate, firstActive }: { rows: LabRow[]; onNavigate
 
 export function LabsMenu({ onNavigate, compact }: { onNavigate?: () => void; compact?: boolean }) {
   const cols = [
-    { title: "Lab groups", label: "Most popular", rows: popular, cta: { t: "All lab groups", href: "/library" }, grow: "lg:grow-[1.3]", first: true },
+    { title: "Lab groups", label: "Most popular", rows: popular, cta: { t: "All lab groups", href: "/lab-groups" }, grow: "lg:grow-[1.3]", first: true },
     { title: "By topic", label: "Labs across every group", rows: topics },
     { title: "Short groups", label: "Done in a weekend", rows: short, cta: { t: "Lab library", href: "/library", outline: true } },
   ];
@@ -255,6 +255,11 @@ export function LabsMenu({ onNavigate, compact }: { onNavigate?: () => void; com
           </div>
           <div className="border-b border-line-strong pb-2 text-[13px] leading-4 text-ink-3">{c.label}</div>
           <LabRows rows={c.rows} onNavigate={onNavigate} firstActive={c.first && !compact} />
+          {c.cta && compact && (
+            <AccentCta href={c.cta.href} onNavigate={onNavigate} outline={c.cta.outline}>
+              {c.cta.t}
+            </AccentCta>
+          )}
         </motion.div>
       ))}
     </div>

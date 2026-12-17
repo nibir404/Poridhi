@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { labGroups } from "@/data/labgroups";
 
 /** Canonical origin. Set NEXT_PUBLIC_SITE_URL per environment (no trailing slash). */
 export const siteUrl = (
@@ -67,6 +68,7 @@ export const marketingRoutes: { path: string; changeFrequency: "daily" | "weekly
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.9 },
   { path: "/library", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/lab-groups", changeFrequency: "weekly", priority: 0.9 },
   { path: "/ai-exam", changeFrequency: "monthly", priority: 0.8 },
   { path: "/ai-interview", changeFrequency: "monthly", priority: 0.8 },
   { path: "/leaderboard", changeFrequency: "daily", priority: 0.6 },
@@ -77,4 +79,5 @@ export const marketingRoutes: { path: string; changeFrequency: "daily" | "weekly
   { path: "/terms", changeFrequency: "yearly", priority: 0.2 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/refund", changeFrequency: "yearly", priority: 0.2 },
+  ...labGroups.map((g) => ({ path: `/lab-groups/${g.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
 ];

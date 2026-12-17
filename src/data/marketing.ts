@@ -4,30 +4,65 @@ import type { Brand } from "@/components/marketing-pages/BrandIcon";
 /* ---------------------------------- M04 Lab library ------------------------ */
 
 export type Level = "Beginner" | "Intermediate" | "Advanced";
-export type LibraryLab = { slug: string; title: string; summary: string; brand: Brand; group: string; level: Level; minutes: number };
+/** Library topic. Mega menu "By topic" links (/library?topic=…) and the chip row filter on this. */
+export type LibTopic = "linux" | "networking" | "docker" | "kubernetes" | "terraform" | "aws" | "cicd";
+export type LibraryLab = {
+  slug: string;
+  title: string;
+  summary: string;
+  brand: Brand;
+  topic: LibTopic;
+  group: string;
+  level: Level;
+  minutes: number;
+  /** Launchable on the free plan (/library?price=free). */
+  free?: boolean;
+  /** Open sandbox with no checks (/library?type=playground). Defaults to "lab". */
+  kind?: "lab" | "playground";
+};
 
-export const libraryGroups: { value: "all" | Brand; label: string }[] = [
-  { value: "all", label: "All groups" },
-  { value: "aws", label: "AWS Core" },
-  { value: "docker", label: "Docker" },
-  { value: "kubernetes", label: "Kubernetes" },
-  { value: "terraform", label: "Terraform" },
-  { value: "cicd", label: "CI/CD" },
+export const libraryGroups: { value: "all" | LibTopic; label: string; brand?: Brand }[] = [
+  { value: "all", label: "All topics" },
+  { value: "linux", label: "Linux and Bash", brand: "linux" },
+  { value: "networking", label: "Networking", brand: "networking" },
+  { value: "docker", label: "Docker", brand: "docker" },
+  { value: "kubernetes", label: "Kubernetes", brand: "kubernetes" },
+  { value: "terraform", label: "Terraform", brand: "terraform" },
+  { value: "aws", label: "AWS Core", brand: "aws" },
+  { value: "cicd", label: "CI/CD", brand: "cicd" },
 ];
 
 export const libraryLabs: LibraryLab[] = [
-  { slug: "expose-nginx", title: "Expose nginx through a load balancer", summary: "Map a container port and make it answer from outside the host.", brand: "docker", group: "Docker", level: "Beginner", minutes: 20 },
-  { slug: "alb", title: "Application load balancer", summary: "Route traffic across two instances with health checks.", brand: "aws", group: "AWS Core", level: "Intermediate", minutes: 30 },
-  { slug: "ingress-lb", title: "Ingress with a cloud load balancer", summary: "Publish a service on a hostname with TLS.", brand: "kubernetes", group: "Kubernetes", level: "Advanced", minutes: 40 },
-  { slug: "remote-state", title: "Remote state with locking", summary: "Move state off your laptop and stop two applies from colliding.", brand: "terraform", group: "Terraform", level: "Intermediate", minutes: 35 },
-  { slug: "build-push", title: "Build and push an image on every commit", summary: "Write a workflow that tests, builds and publishes.", brand: "cicd", group: "CI/CD", level: "Beginner", minutes: 25 },
-  { slug: "compose-db", title: "Compose a web app with a database", summary: "Run two services together and make them find each other.", brand: "docker", group: "Docker", level: "Beginner", minutes: 30 },
-  { slug: "s3-static", title: "Host a static site on S3", summary: "Serve a bucket over HTTPS behind a CDN.", brand: "aws", group: "AWS Core", level: "Beginner", minutes: 25 },
-  { slug: "hpa", title: "Autoscale a deployment", summary: "Scale pods on CPU and watch the HPA react to load.", brand: "kubernetes", group: "Kubernetes", level: "Intermediate", minutes: 35 },
-  { slug: "modules", title: "Write your first module", summary: "Wrap a VPC in a reusable module with inputs and outputs.", brand: "terraform", group: "Terraform", level: "Beginner", minutes: 30 },
-  { slug: "multi-stage", title: "Shrink an image with multi-stage builds", summary: "Cut a 900 MB image down to under 50 MB.", brand: "docker", group: "Docker", level: "Intermediate", minutes: 25 },
-  { slug: "deploy-gate", title: "Gate a deploy on tests", summary: "Block a release when the test job fails.", brand: "cicd", group: "CI/CD", level: "Intermediate", minutes: 30 },
-  { slug: "iam-roles", title: "Least-privilege IAM roles", summary: "Give an instance exactly the access it needs, nothing more.", brand: "aws", group: "AWS Core", level: "Advanced", minutes: 40 },
+  { slug: "expose-nginx", title: "Expose nginx through a load balancer", summary: "Map a container port and make it answer from outside the host.", brand: "docker", topic: "docker", group: "Docker", level: "Beginner", minutes: 20, free: true },
+  { slug: "alb", title: "Application load balancer", summary: "Route traffic across two instances with health checks.", brand: "aws", topic: "aws", group: "AWS Core", level: "Intermediate", minutes: 30 },
+  { slug: "file-permissions", title: "Fix broken file permissions", summary: "A web server can't read its own config. Find out why with ls, stat and chmod.", brand: "linux", topic: "linux", group: "Linux", level: "Beginner", minutes: 20, free: true },
+  { slug: "ingress-lb", title: "Ingress with a cloud load balancer", summary: "Publish a service on a hostname with TLS.", brand: "kubernetes", topic: "kubernetes", group: "Kubernetes", level: "Advanced", minutes: 40 },
+  { slug: "ip-route", title: "Route between two subnets", summary: "Add routes by hand until two hosts on different subnets can ping each other.", brand: "networking", topic: "networking", group: "Networking", level: "Beginner", minutes: 25, free: true },
+  { slug: "remote-state", title: "Remote state with locking", summary: "Move state off your laptop and stop two applies from colliding.", brand: "terraform", topic: "terraform", group: "Terraform", level: "Intermediate", minutes: 35 },
+  { slug: "build-push", title: "Build and push an image on every commit", summary: "Write a workflow that tests, builds and publishes.", brand: "cicd", topic: "cicd", group: "CI/CD", level: "Beginner", minutes: 25, free: true },
+  { slug: "compose-db", title: "Compose a web app with a database", summary: "Run two services together and make them find each other.", brand: "docker", topic: "docker", group: "Docker", level: "Beginner", minutes: 30, free: true },
+  { slug: "users-groups", title: "Users, groups and sudo", summary: "Create a team account, share a folder and give one person sudo, nothing more.", brand: "linux", topic: "linux", group: "Linux", level: "Beginner", minutes: 30, free: true },
+  { slug: "s3-static", title: "Host a static site on S3", summary: "Serve a bucket over HTTPS behind a CDN.", brand: "aws", topic: "aws", group: "AWS Core", level: "Beginner", minutes: 25, free: true },
+  { slug: "hpa", title: "Autoscale a deployment", summary: "Scale pods on CPU and watch the HPA react to load.", brand: "kubernetes", topic: "kubernetes", group: "Kubernetes", level: "Intermediate", minutes: 35 },
+  { slug: "dns-debug", title: "Debug a DNS lookup end to end", summary: "Follow a name from resolv.conf to the authoritative server with dig.", brand: "networking", topic: "networking", group: "Networking", level: "Intermediate", minutes: 30 },
+  { slug: "modules", title: "Write your first module", summary: "Wrap a VPC in a reusable module with inputs and outputs.", brand: "terraform", topic: "terraform", group: "Terraform", level: "Beginner", minutes: 30 },
+  { slug: "multi-stage", title: "Shrink an image with multi-stage builds", summary: "Cut a 900 MB image down to under 50 MB.", brand: "docker", topic: "docker", group: "Docker", level: "Intermediate", minutes: 25 },
+  { slug: "systemd-service", title: "Run a service with systemd", summary: "Write a unit file, make it restart on failure and read its logs with journalctl.", brand: "linux", topic: "linux", group: "Linux", level: "Intermediate", minutes: 30 },
+  { slug: "deploy-gate", title: "Gate a deploy on tests", summary: "Block a release when the test job fails.", brand: "cicd", topic: "cicd", group: "CI/CD", level: "Intermediate", minutes: 30 },
+  { slug: "k8s-first-pod", title: "Deploy your first pod", summary: "Run a pod, read its events and fix the image pull error on purpose.", brand: "kubernetes", topic: "kubernetes", group: "Kubernetes", level: "Beginner", minutes: 20, free: true },
+  { slug: "netns-veth", title: "Connect namespaces with veth pairs", summary: "Build two network namespaces and a bridge, the way container runtimes do.", brand: "networking", topic: "networking", group: "Networking", level: "Intermediate", minutes: 35 },
+  { slug: "iam-roles", title: "Least-privilege IAM roles", summary: "Give an instance exactly the access it needs, nothing more.", brand: "aws", topic: "aws", group: "AWS Core", level: "Advanced", minutes: 40 },
+  { slug: "tf-first-apply", title: "Your first terraform apply", summary: "Init, plan and apply a small stack, then destroy it cleanly.", brand: "terraform", topic: "terraform", group: "Terraform", level: "Beginner", minutes: 20, free: true },
+  { slug: "docker-networks", title: "Connect containers on a user network", summary: "Swap the default bridge for a user network and get DNS between containers.", brand: "docker", topic: "docker", group: "Docker", level: "Beginner", minutes: 20, free: true },
+  { slug: "bash-log-parser", title: "Parse logs with a Bash script", summary: "Turn an access log into a top-10 report with awk, sort and uniq.", brand: "linux", topic: "linux", group: "Linux", level: "Intermediate", minutes: 35 },
+  { slug: "k8s-config-secrets", title: "Config and secrets", summary: "Move settings out of the image into ConfigMaps and Secrets, then roll them.", brand: "kubernetes", topic: "kubernetes", group: "Kubernetes", level: "Intermediate", minutes: 30 },
+  { slug: "vxlan-overlay", title: "Build a VXLAN overlay", summary: "Stretch one layer-2 network across two hosts with a VXLAN tunnel.", brand: "networking", topic: "networking", group: "Networking", level: "Advanced", minutes: 45 },
+  { slug: "tf-import", title: "Import existing infrastructure", summary: "Bring hand-made resources under Terraform without recreating them.", brand: "terraform", topic: "terraform", group: "Terraform", level: "Advanced", minutes: 40 },
+  /* Playgrounds: open machines with the tools installed and no checks. */
+  { slug: "playground-ubuntu", title: "Ubuntu playground", summary: "A fresh Ubuntu machine with root. Try anything, break anything.", brand: "linux", topic: "linux", group: "Playground", level: "Beginner", minutes: 60, free: true, kind: "playground" },
+  { slug: "playground-docker", title: "Docker playground", summary: "Docker and Compose ready to go. Pull, build and run without setup.", brand: "docker", topic: "docker", group: "Playground", level: "Beginner", minutes: 60, free: true, kind: "playground" },
+  { slug: "playground-kubernetes", title: "Kubernetes playground", summary: "A three-node cluster with kubectl and Helm. Yours for the hour.", brand: "kubernetes", topic: "kubernetes", group: "Playground", level: "Intermediate", minutes: 60, kind: "playground" },
+  { slug: "playground-terraform", title: "Terraform playground", summary: "Terraform with a sandbox AWS account. Apply freely, it's wiped after.", brand: "terraform", topic: "terraform", group: "Playground", level: "Intermediate", minutes: 60, kind: "playground" },
 ];
 
 /* ---------------------------------- M07 Leaderboard ------------------------ */
@@ -150,7 +185,7 @@ export const principles = [
 ];
 export const audiences = [
   { t: "Students and career switchers", cta: "START WITH LINUX FOR DEVOPS", img: "/assets/marketing-pages/who-students.png", tone: "text-accent", href: "/start" },
-  { t: "Working engineers", cta: "JUMP TO ANY MODULE", img: "/assets/marketing-pages/who-engineers.png", tone: "text-success", href: "/library?view=groups" },
+  { t: "Working engineers", cta: "JUMP TO ANY MODULE", img: "/assets/marketing-pages/who-engineers.png", tone: "text-success", href: "/lab-groups" },
   { t: "Teams and bootcamps", cta: "TALK TO US", img: "/assets/marketing-pages/who-teams.png", tone: "text-warning", href: "/contact" },
 ];
 export const timeline = [

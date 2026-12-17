@@ -11,7 +11,7 @@ const columns = [
     title: "Labs",
     links: [
       { label: "Lab library", href: "/library" },
-      { label: "Lab groups", href: "/library?view=groups" },
+      { label: "Lab groups", href: "/lab-groups" },
       { label: "Free labs", href: "/library?price=free" },
       { label: "Playgrounds", href: "/library?type=playground" },
     ],
