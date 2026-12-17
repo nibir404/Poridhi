@@ -37,13 +37,13 @@ const col = {
 /* ---------------------------------- Explore --------------------------------- */
 
 export function ExploreMenu({ onNavigate, compact }: { onNavigate?: () => void; compact?: boolean }) {
+  // Title + art open the product page; the CTA opens a live example in the product.
   const cols = [
-    { title: "Roadmap", sub: "Every module from first lab to certificate", cta: "Open the roadmap", href: "/lab-groups/kubernetes-aws-devops#modules", art: <RoadmapArt /> },
-    { title: "AI exam", sub: "Fix a broken setup, then explain it", cta: "See an example", href: "/ai-exam", art: <ExamArt /> },
-    { title: "AI interview", sub: "Talk it through, out loud", cta: "Hear a sample", href: "/ai-interview", art: <InterviewArt /> },
-    { title: "Leaderboard", sub: "Coins for labs, exams and interviews", cta: "See the leaderboard", href: "/leaderboard", art: <LeaderArt /> },
-  ];
-  return (
+    { title: "Roadmap", sub: "Every module from first lab to certificate", cta: "Open the roadmap", href: "/lab-groups/kubernetes-aws-devops#modules", ctaHref: "/app/lab-groups/kubernetes-aws-devops/linux-for-devops?state=in-progress", art: <RoadmapArt /> },
+    { title: "AI exam", sub: "Fix a broken setup, then explain it", cta: "See an example", href: "/ai-exam", ctaHref: "/exam/users-and-groups?state=checks", art: <ExamArt /> },
+    { title: "AI interview", sub: "Talk it through, out loud", cta: "Hear a sample", href: "/ai-interview", ctaHref: "/interview/url-shortener?state=answers", art: <InterviewArt /> },
+    { title: "Leaderboard", sub: "Coins for labs, exams and interviews", cta: "See the leaderboard", href: "/leaderboard", ctaHref: "/leaderboard", art: <LeaderArt /> },
+  ];  return (
     <div className={cn("flex", compact ? "flex-col gap-[28px]" : "flex-col py-[32px] lg:flex-row")}>
       {cols.map((c, i) => (
         <motion.div
@@ -54,14 +54,19 @@ export function ExploreMenu({ onNavigate, compact }: { onNavigate?: () => void; 
           animate="show"
           className={cn("flex min-w-0 grow basis-0 flex-col gap-[20px]", !compact && "px-[28px]", !compact && i < 3 && "lg:border-r lg:border-line-strong")}
         >
-          <div className="flex flex-col gap-[6px]">
-            <div className="text-[22px] leading-[28px] font-medium tracking-[-0.01em] text-ink">{c.title}</div>
+          <Link href={c.href} onClick={onNavigate} className="group/t flex flex-col gap-[6px] rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <div className="flex items-center gap-1.5 text-[22px] leading-[28px] font-medium tracking-[-0.01em] text-ink">
+              {c.title}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="text-ink-4 transition-[color,transform] group-hover/t:translate-x-0.5 group-hover/t:text-ink-2">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </div>
             <div className="text-[14px] leading-5 text-ink-3">{c.sub}</div>
-          </div>
-          <Link href={c.href} onClick={onNavigate} className="block transition-transform duration-300 hover:-translate-y-0.5" tabIndex={-1} aria-hidden>
+          </Link>
+          <Link href={c.href} onClick={onNavigate} className="block rounded-[12px] transition-shadow duration-300 hover:shadow-[0_12px_32px_-12px_var(--c-shadow)]" tabIndex={-1} aria-hidden>
             {c.art}
           </Link>
-          <AccentCta href={c.href} onNavigate={onNavigate}>
+          <AccentCta href={c.ctaHref} onNavigate={onNavigate}>
             {c.cta}
           </AccentCta>
         </motion.div>
