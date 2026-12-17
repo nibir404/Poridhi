@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, LifeBuoy, BookOpen, Flame, Layers, LayoutGrid, Menu, Search, Trophy, Activity, Circle, X } from "lucide-react";
+import { Bell, LifeBuoy, Flame, Layers, LayoutGrid, Menu, Search, Trophy, Activity, Circle, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -16,15 +16,13 @@ export type NavKey = "home" | "groups" | "library" | "progress" | "leaderboard" 
 const NAV: { key: NavKey; label: string; href: string; icon: React.ElementType }[] = [
   { key: "home", label: "Home", href: "/app", icon: LayoutGrid },
   { key: "groups", label: "Lab groups", href: "/app/lab-groups", icon: Layers },
-  { key: "library", label: "Lab library", href: "/app/library", icon: BookOpen },
   { key: "progress", label: "Progress", href: "/app/streak", icon: Activity },
   { key: "leaderboard", label: "Leaderboard", href: "/app/leaderboard", icon: Trophy },
 ];
 
 function activeFromPath(path: string): NavKey {
   if (path === "/app") return "home";
-  if (path.startsWith("/app/lab-groups") || path.startsWith("/exam") || path.startsWith("/interview")) return "groups";
-  if (path.startsWith("/app/library")) return "library";
+  if (path.startsWith("/app/lab-groups") || path.startsWith("/app/library") || path.startsWith("/exam") || path.startsWith("/interview")) return "groups";
   if (path.startsWith("/app/streak")) return "progress";
   if (path.startsWith("/app/leaderboard")) return "leaderboard";
   return "none";
@@ -147,7 +145,7 @@ export function TabNavbar({
   );
 }
 
-const SHORT: Partial<Record<NavKey, string>> = { home: "Home", groups: "Groups", library: "Library", progress: "Progress", leaderboard: "Ranks" };
+const SHORT: Partial<Record<NavKey, string>> = { home: "Home", groups: "Groups", progress: "Progress", leaderboard: "Ranks" };
 
 /** Mobile bottom tab bar (below lg). */
 function BottomBar() {

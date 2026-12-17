@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
     "/twitter-image": ["./src/assets/fonts/**/*", "./src/app/icon.png"],
   },
   images: { formats: ["image/avif", "image/webp"] },
+  // Lab library and lab groups are one tab now.
+  async redirects() {
+    return [{ source: "/app/library", destination: "/app/lab-groups", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

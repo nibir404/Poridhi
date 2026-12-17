@@ -49,7 +49,7 @@ export function LabHistory() {
               </Float>
               <p className="text-[14px] font-medium text-ink">{state === "empty" ? "No labs yet" : "Nothing here yet"}</p>
               <p className="max-w-[300px] text-[13px] leading-[18px] text-ink-3">Labs you start show up here with their result, so you can pick up where you left off.</p>
-              <Button href="/app/library" variant="primary" className="mt-1">
+              <Button href="/app/lab-groups" variant="primary" className="mt-1">
                 Browse labs
               </Button>
             </motion.div>

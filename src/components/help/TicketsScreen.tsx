@@ -133,7 +133,7 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       </Button>
       <div className="mt-7 flex w-full max-w-[520px] flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-line pt-7">
         <span className="text-[12px] leading-4 text-ink-4">Before you ask</span>
-        <Link href="/app/library" className="flex items-center gap-1.5 text-[13px] leading-4 text-ink-2 transition-colors hover:text-ink">
+        <Link href="/app/lab-groups" className="flex items-center gap-1.5 text-[13px] leading-4 text-ink-2 transition-colors hover:text-ink">
           <BookOpen className="size-3.5" strokeWidth={1.8} />
           Lab guides
         </Link>

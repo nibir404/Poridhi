@@ -37,7 +37,7 @@ export const skills = [
 export const starterPaths = [
   { key: "linux", title: "Linux For DevOps", sub: "10 modules · start from zero", cta: "Start lab 01", href: "/lab/introduction-to-jq?state=ready", recommended: true, icon: "terminal" as const },
   { key: "docker", title: "Docker", sub: "Know Linux already", cta: "View group →", href: "/app/lab-groups/kubernetes-aws-devops", icon: "box" as const },
-  { key: "library", title: "Browse 700+ labs", sub: "AWS, Kubernetes, Terraform", cta: "Open library →", href: "/app/library", icon: "search" as const },
+  { key: "library", title: "Browse 700+ labs", sub: "AWS, Kubernetes, Terraform", cta: "Browse lab groups →", href: "/app/lab-groups", icon: "search" as const },
 ];
 
 export const starterSteps = [
