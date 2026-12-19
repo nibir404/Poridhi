@@ -56,6 +56,31 @@ type Props = {
   steps?: GuideStep[];
 };
 
+/**
+ * Hides the README's repo-only header that sits right under the title: the
+ * Kubernetes lab's "> **Module:** … · **Duration:** …" quote block, and the
+ * Gemini labs' "Poridhi Labs · Level: … · Time: …" line. That info already
+ * shows in the workspace, and its relative links (e.g. images/) only work on
+ * GitHub. The README files stay unchanged; everything else renders verbatim.
+ */
+export function withoutRepoHeader(md: string): string {
+  const lines = md.split("\n");
+  const h1 = lines.findIndex((l) => /^#\s/.test(l));
+  if (h1 < 0) return md;
+  let i = h1 + 1;
+  while (i < lines.length && lines[i].trim() === "") i++;
+  const start = i;
+  if (/^>/.test(lines[i] ?? "")) {
+    while (i < lines.length && /^>/.test(lines[i])) i++;
+  } else if (/^Poridhi Labs\s·\s*Level:/i.test(lines[i] ?? "")) {
+    i++;
+  } else {
+    return md;
+  }
+  while (i < lines.length && lines[i].trim() === "") i++;
+  return [...lines.slice(0, start), ...lines.slice(i)].join("\n");
+}
+
 /** Renders a lab README faithfully with the guide panel's typography. */
 export function MarkdownGuide({ markdown, imageBase, onRun, runDisabled, footer, onActiveStep, steps }: Props) {
   const root = useRef<HTMLDivElement>(null);
@@ -164,7 +189,7 @@ export function MarkdownGuide({ markdown, imageBase, onRun, runDisabled, footer,
   const body = useMemo(
     () => (
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-        {markdown}
+        {withoutRepoHeader(markdown)}
       </ReactMarkdown>
     ),
     [markdown, components],
