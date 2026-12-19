@@ -401,18 +401,10 @@ export const moduleItems: ContentItem[] = [
   { id: "i10", type: "interview", title: "AI interview · Linux For DevOps", short: "AI interview", meta: "AI interview · 45 min" },
 ];
 
-/** Roadmap items for a module. The test module lists the five repo labs, then its quiz, exams and interview. */
+/** Roadmap items for a module. The test module lists only its five repo labs (no quiz, exam or interview). */
 export function getModuleItems(moduleSlug: string): ContentItem[] {
   if (moduleSlug !== TEST_MODULE) return moduleItems;
-  const labs: Partial<ContentItem>[] = poridhiLabs.map((l) => ({ type: "lab", title: l.title, short: l.title, meta: `Lab · ${l.minutes} min`, labSlug: l.slug }));
-  const rest: Partial<ContentItem>[] = [
-    { type: "quiz", title: "Quiz · Poridhi Lab (test)", short: "Quiz · Test labs", meta: "MCQ · 10 questions", labSlug: undefined },
-    { type: "exam", title: "Checkpoint · Poridhi Lab (test)", short: "Checkpoint AI exam", meta: "AI exam · 45 min", labSlug: undefined },
-    { type: "quiz", title: "Quiz · Review", short: "Quiz · Review", meta: "MCQ · 12 questions", labSlug: undefined },
-    { type: "exam", title: "Final · Poridhi Lab (test)", short: "Final AI exam", meta: "AI exam · 60 min", labSlug: undefined },
-    { type: "interview", title: "AI interview · Poridhi Lab (test)", short: "AI interview", meta: "AI interview · 45 min", labSlug: undefined },
-  ];
-  return moduleItems.map((it, i) => ({ ...it, ...[...labs, ...rest][i] }));
+  return poridhiLabs.map((l, i) => ({ ...moduleItems[i], type: "lab", title: l.title, short: l.title, meta: `Lab · ${l.minutes} min`, labSlug: l.slug }));
 }
 
 /** Visual treatment of a roadmap node. */

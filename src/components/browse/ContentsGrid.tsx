@@ -120,6 +120,8 @@ export function ContentsGrid({ groupSlug, moduleSlug }: { groupSlug: string; mod
   const gridLabs = getGridLabs(mod.slug);
   const labs = gridLabs.filter((l) => !query || l.title.toLowerCase().includes(query));
   const searching = !!query;
+  // The test module is labs only: no checkpoint, final exam or interview cards.
+  const assessments = !searching && group.slug !== TEST_GROUP;
 
   const railItems = group.slug === TEST_GROUP ? [{ value: testModule.slug, label: testModule.name, count: `0/${gridLabs.length}`, href: `${base}?state=grid` }] : [
     ...allModules.slice(0, 10).map((m) => ({
@@ -148,8 +150,12 @@ export function ContentsGrid({ groupSlug, moduleSlug }: { groupSlug: string; mod
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] leading-[18px]">
               <span className="text-ink-3">{gridLabs.length} labs</span>
-              <span className="text-ink-3">AI exam</span>
-              <span className="text-ink-3">AI interview</span>
+              {group.slug !== TEST_GROUP && (
+                <>
+                  <span className="text-ink-3">AI exam</span>
+                  <span className="text-ink-3">AI interview</span>
+                </>
+              )}
               <span className="flex items-center gap-2.5">
                 <ThinBar value={9} className="w-[120px] sm:w-[160px]" />
                 <span className="text-ink">1 of {gridLabs.length} labs</span>
@@ -177,7 +183,7 @@ export function ContentsGrid({ groupSlug, moduleSlug }: { groupSlug: string; mod
             {first.map((l) => (
               <LabCard key={l.slug} lab={l} index={i++} />
             ))}
-            {!searching && (
+            {assessments && (
               <AssessmentCard
                 key="checkpoint"
                 kind="exam"
@@ -208,10 +214,10 @@ export function ContentsGrid({ groupSlug, moduleSlug }: { groupSlug: string; mod
                     </div>
                   </motion.div>
                 )}
-            {!searching && (
+            {assessments && (
               <AssessmentCard key="final" kind="exam" tag="FINAL" title={`AI exam · ${mod.name}`} body={`Covers all ${gridLabs.length} labs. 45 min.`} lock={`Opens after lab ${gridLabs.length}`} action="See what's covered" index={i++} href="/exam/users-and-groups" />
             )}
-            {!searching && (
+            {assessments && (
               <AssessmentCard key="interview" kind="interview" tag="FINAL" title={`AI interview · ${mod.name}`} body="Talk through your work out loud. 15 min." lock="Opens after the final exam" action="See what we score" index={i++} href="/interview/url-shortener" />
             )}
           </AnimatePresence>

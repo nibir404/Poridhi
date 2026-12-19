@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useScreenState } from "@/components/dev/StateSwitcher";
-import { canvasStates, certificate, getGroup, getMilestones, getModule, getModuleItems, moduleItems, type CanvasStateKey, type ContentItem } from "@/data/labgroups";
+import { type CanvasState, canvasStates, certificate, getGroup, getMilestones, getModule, getModuleItems, moduleItems, type CanvasStateKey, type ContentItem } from "@/data/labgroups";
 import { cn } from "@/lib/cn";
 import { CanvasShell, NextUpBar, RailNumber, SidebarGroupRow, SidebarHeader } from "./CanvasShell";
 import { DrawCheck, ItemIcon } from "./icons";
@@ -20,13 +20,15 @@ const LIST_X = 380; // rail x
 const NODE_X = 410; // nodes start
 const NODE_W = 510;
 const CARD_W = 320;
-const WORLD = { w: NODE_X + NODE_W, h: moduleItems.length * ROW + (moduleItems.length - 1) * GAP };
+/** Canvas size for a module with `count` roadmap items. */
+const worldFor = (count: number) => ({ w: NODE_X + NODE_W, h: count * ROW + (count - 1) * GAP });
 const rowCenter = (i: number) => ROW / 2 + i * (ROW + GAP);
-const CONNECT_Y = WORLD.h / 2;
 
-function Connectors({ activeIndex, hoverIndex }: { activeIndex: number; hoverIndex: number | null }) {
+function Connectors({ activeIndex, hoverIndex, count }: { activeIndex: number; hoverIndex: number | null; count: number }) {
+  const WORLD = worldFor(count);
+  const CONNECT_Y = WORLD.h / 2;
   const first = rowCenter(0);
-  const last = rowCenter(moduleItems.length - 1);
+  const last = rowCenter(count - 1);
   const draw = (delay: number) => ({ initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { duration: 0.6, ease: EASE, delay } });
   return (
     <svg width={WORLD.w} height={WORLD.h} className="pointer-events-none absolute inset-0 overflow-visible" aria-hidden>
@@ -35,7 +37,7 @@ function Connectors({ activeIndex, hoverIndex }: { activeIndex: number; hoverInd
       {hoverIndex !== null && (
         <motion.circle key={hoverIndex} cx={LIST_X} cy={rowCenter(hoverIndex)} r={3} className={hoverIndex === activeIndex ? "fill-accent" : "fill-ink-2"} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 600, damping: 24 }} />
       )}
-      {moduleItems.map((_, i) => (
+      {Array.from({ length: count }).map((_, i) => (
         <motion.path
           key={i}
           d={`M${LIST_X} ${rowCenter(i)}H${NODE_X}`}
@@ -52,11 +54,32 @@ function Connectors({ activeIndex, hoverIndex }: { activeIndex: number; hoverInd
 
 export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; moduleSlug: string }) {
   const raw = useScreenState<CanvasStateKey>("in-progress");
-  const stateKey: CanvasStateKey = raw in canvasStates ? raw : "in-progress";
-  const st = canvasStates[stateKey];
   const group = getGroup(groupSlug);
   const mod = getModule(moduleSlug);
   const items = getModuleItems(mod.slug);
+  const isTest = mod.slug === "test-labs";
+  // The test module has no sample progress: it always starts fresh at its first lab.
+  const stateKey: CanvasStateKey = isTest ? "not-started" : raw in canvasStates ? raw : "in-progress";
+  const base0 = canvasStates[stateKey];
+  const st: CanvasState = isTest
+    ? {
+        ...base0,
+        groupPercent: 0,
+        count: `0/${items.length}`,
+        card: { ...base0.card, status: "NOT STARTED", percent: 0, note: `0 of ${items.length} labs done · 240h machine time left` },
+        nodes: items.map((it, i) =>
+          i === 0
+            ? { tone: "active" as const, badge: "Start here", badgeTone: "accent" as const, side: "current" as const }
+            : { tone: "open" as const, badge: it.meta.replace(/^Lab · /, ""), badgeTone: "plain" as const },
+        ),
+        next: { label: "NEXT UP", labelTone: "muted" as const, title: `${items[0].title} · ${items[0].meta.replace(/^Lab · /, "")}`, secondary: "Lab details", primary: "Start lab" },
+        otherCounts: base0.otherCounts,
+        preview: undefined,
+        dialog: undefined,
+      }
+    : base0;
+  const size = worldFor(items.length);
+  const connectY = size.h / 2;
   const groupMilestones = getMilestones(group.slug);
   const milestone = groupMilestones.find((m) => m.modules.some((x) => x.slug === mod.slug)) ?? groupMilestones[0];
 
@@ -68,13 +91,13 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
     setDialog(!!st.dialog);
   }, [st.preview, st.dialog]);
 
-  const api = usePanZoom(WORLD, { bottomInset: st.next ? 96 : 0, rightInset: preview.open ? 300 : 0 });
+  const api = usePanZoom(size, { bottomInset: st.next ? 96 : 0, rightInset: preview.open ? 300 : 0 });
   const activeIndex = st.nodes.findIndex((n) => n.side === "current");
   const base = `/app/lab-groups/${group.slug}/${mod.slug}`;
   const groupHref = `/app/lab-groups/${group.slug}`;
   const title = mod.slug === "linux-for-devops" ? "Linux For DevOps" : mod.name;
-  const summary = "10 items · 4 labs · 2 quizzes · 2 AI exams";
-  const cardLabel = `Module ${mod.number} of 25`;
+  const summary = mod.slug === "test-labs" ? `${items.length} labs` : "10 items · 4 labs · 2 quizzes · 2 AI exams";
+  const cardLabel = isTest ? "Module 1 of 1" : `Module ${mod.number} of 25`;
   const open = (item: ContentItem) => setPreview({ open: true, item });
 
   const others = milestone.modules.filter((m) => m.slug !== mod.slug).slice(0, 3);
@@ -122,7 +145,7 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
   );
 
   const NEXT_SECONDARY: Record<string, string> = {
-    "Lab details": "/app/labs/managing-sudo-access",
+    "Lab details": isTest ? `/app/labs/${items[0].labSlug}` : "/app/labs/managing-sudo-access",
     "Read lab 01": "/app/labs/introduction-to-jq",
     "End session": "/lab/managing-sudo-access?state=end-session",
     "Get a hint": "/lab/managing-sudo-access?state=terminal",
@@ -142,14 +165,14 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
         ...st.next,
         secondaryHref: NEXT_SECONDARY[st.next.secondary],
         primaryHref: NEXT_PRIMARY[st.next.primary],
-        onSecondary: st.next.secondary === "What's covered" ? () => open(items[stateKey === "final-ready" ? 8 : 4]) : undefined,
+        onSecondary: st.next.secondary === "What's covered" ? () => open(items[stateKey === "final-ready" ? 8 : 4] ?? items[items.length - 1]) : undefined,
       }
     : undefined;
 
   const world = (
-    <div className="relative" style={{ width: WORLD.w, height: WORLD.h }}>
-      <Connectors activeIndex={activeIndex} hoverIndex={hoverIndex} />
-      <div className="absolute left-0" style={{ top: CONNECT_Y, width: CARD_W, transform: "translateY(-50%)" }}>
+    <div className="relative" style={{ width: size.w, height: size.h }}>
+      <Connectors activeIndex={activeIndex} hoverIndex={hoverIndex} count={items.length} />
+      <div className="absolute left-0" style={{ top: connectY, width: CARD_W, transform: "translateY(-50%)" }}>
         <ModuleCard state={st} label={cardLabel} title={title} summary={summary} />
       </div>
       <div className="absolute top-0 flex flex-col" style={{ left: NODE_X, width: NODE_W, gap: GAP }}>
@@ -198,7 +221,7 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
         desktopCanvas={
           <PanZoomViewport
             api={api}
-            world={WORLD}
+            world={size}
             overlay={
               <>
                 {nextProps && !preview.open && <NextUpBar {...nextProps} floating />}
