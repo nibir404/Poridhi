@@ -55,6 +55,25 @@ export type Lab = {
   sessionTotalSec: number;
   sessionLeftSec: number;
   labHoursLeft: string;
+  /** Which workspace behaviour to use. Defaults to the designed jq demo. */
+  kind?: "jq" | "k8s" | "guide";
+  moduleHref?: string;
+  nextLabHref?: string;
+  /** "2/11" in the Lab passed dialog. */
+  labsInModule?: string;
+  /** Number of checked tasks. */
+  tasks?: number;
+  level?: string;
+  minutes?: number;
+  /** Terminal host name (prompt shows ubuntu@<host>). */
+  host?: string;
+  activation?: { label: string; at: number }[];
+  /** Faded terminal lines behind the Locked card. */
+  ghost?: string[];
+  /** Chips on the Ready card. */
+  tools?: string[];
+  /** README-driven lab: headings, checklist and image folder (guide text itself is passed separately). */
+  guide?: import("./labs/poridhi-meta").PoridhiLabMeta;
 };
 
 export const labs: Record<string, Lab> = {
@@ -84,8 +103,8 @@ export const labs: Record<string, Lab> = {
   },
 };
 
+/** The designed jq lab under another slug (legacy links). Use findLab() from "@/data/labs" to resolve slugs. */
 export function getLab(id: string): Lab {
-  // Any slug renders the designed demo lab so the guide, terminal and title stay consistent.
   return labs[id] ?? { ...labs["introduction-to-jq"], id };
 }
 

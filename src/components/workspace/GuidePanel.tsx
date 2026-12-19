@@ -1,10 +1,11 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { GuideBlock, Inline } from "@/data/lab";
 import { CopyText } from "./CopyButton";
-import { IconDoc, IconExpand, IconShrink } from "./icons";
+import { IconCheck, IconDoc, IconExpand, IconShrink } from "./icons";
 
 export function InlineText({ parts, codeClass = "font-mono text-[13px] text-accent" }: { parts: Inline[]; codeClass?: string }) {
   return (
@@ -66,12 +67,45 @@ export function JqFigure() {
   );
 }
 
-export function CodeBlock({ lang, code }: { lang: string; code: string }) {
+/** Text-only "Run → Sent" that pushes a command into the lab terminal. */
+function RunText({ onRun, disabled }: { onRun: () => void; disabled?: boolean }) {
+  const [sent, setSent] = useState(false);
+  useEffect(() => {
+    if (!sent) return;
+    const t = setTimeout(() => setSent(false), 1400);
+    return () => clearTimeout(t);
+  }, [sent]);
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      title={disabled ? "Start the machine to run commands" : "Type this command into the terminal"}
+      onClick={() => {
+        onRun();
+        setSent(true);
+      }}
+      aria-label={sent ? "Sent to terminal" : "Run in terminal"}
+      className={cn("relative inline-flex h-[14px] min-w-[36px] items-center justify-end overflow-hidden font-mono text-[11px] leading-[14px] transition-colors disabled:cursor-not-allowed disabled:opacity-40", sent ? "text-success" : "text-ink-3 enabled:hover:text-ink")}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span key={sent ? "y" : "n"} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }} className="inline-flex items-center gap-1">
+          {sent ? <IconCheck size={11} strokeWidth={2.4} /> : <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden><path d="M2 1.2v7.6L8.6 5z" fill="currentColor" /></svg>}
+          {sent ? "Sent" : "Run"}
+        </motion.span>
+      </AnimatePresence>
+    </button>
+  );
+}
+
+export function CodeBlock({ lang, code, onRun, runDisabled }: { lang: string; code: string; onRun?: () => void; runDisabled?: boolean }) {
   return (
     <div className="group flex flex-col overflow-hidden rounded-[2px] border border-line transition-colors hover:border-line-strong">
       <div className="flex items-center justify-between border-b border-line bg-card px-3 py-[6px]">
         <span className="font-mono text-[11px] leading-[14px] text-ink-3">{lang}</span>
-        <CopyText text={code} />
+        <span className="flex items-center gap-3">
+          {onRun && <RunText onRun={onRun} disabled={runDisabled} />}
+          <CopyText text={code} />
+        </span>
       </div>
       <div data-lenis-prevent className="overflow-x-auto bg-terminal p-3">
         <pre className="font-mono text-[13px] leading-[20px] text-ink">{code}</pre>
@@ -95,12 +129,18 @@ export function GuidePanel({
   onToggleExpand,
   renderCheck,
   className,
+  subheader,
+  children,
 }: {
-  blocks: GuideBlock[];
+  blocks?: GuideBlock[];
   expanded?: boolean;
   onToggleExpand?: () => void;
   renderCheck?: () => React.ReactNode;
   className?: string;
+  /** Sticky row under the header (e.g. step progress). */
+  subheader?: React.ReactNode;
+  /** Free-form guide body (e.g. rendered markdown) instead of `blocks`. */
+  children?: React.ReactNode;
 }) {
   return (
     <section aria-label="Lab guide" className={cn("flex min-h-0 flex-1 flex-col overflow-hidden bg-window lg:border-r lg:border-line", className)}>
@@ -116,19 +156,26 @@ export function GuidePanel({
           </button>
         )}
       </div>
-      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {subheader}
+      <div data-lenis-prevent data-guide-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth">
+        {children ? (
+          <motion.article initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className={cn("mx-auto flex flex-col gap-4 px-4 pt-6 pb-10 sm:px-8 sm:pt-[28px]", expanded ? "max-w-[760px]" : "max-w-full")}>
+            {children}
+          </motion.article>
+        ) : (
         <motion.article
           initial="hidden"
           animate="show"
           variants={{ show: { transition: { staggerChildren: 0.035 } } }}
           className={cn("mx-auto flex flex-col gap-4 px-4 pt-6 pb-10 sm:px-8 sm:pt-[28px]", expanded ? "max-w-[760px]" : "max-w-full")}
         >
-          {blocks.map((b, i) => (
+          {(blocks ?? []).map((b, i) => (
             <motion.div key={i} variants={{ hidden: { opacity: 0, y: 6 }, show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } } }} className="flex flex-col gap-4">
               <Block b={b} renderCheck={renderCheck} />
             </motion.div>
           ))}
         </motion.article>
+        )}
       </div>
     </section>
   );

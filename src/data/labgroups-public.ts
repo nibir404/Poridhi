@@ -13,6 +13,7 @@ const topicBlurb: Record<Topic, string> = {
   "ml-ai": "Take models from a notebook to a running service: data, training, serving and monitoring on real machines.",
   security: "Lock down machines and cloud accounts, then try to break in and see what you missed.",
   "go-python": "Write backend code that runs on real infrastructure, with the tooling, tests and deploys around it.",
+  test: "Labs copied as-is from the poridhi-lab repository, for testing the lab workspace end to end.",
 };
 
 const descriptions: Partial<Record<string, string>> = {
@@ -44,6 +45,7 @@ const shortModules: Partial<Record<string, Omit<PublicModule, "quiz" | "exam" | 
   "build-vxlan-overlays": [{ slug: "vxlan-overlays", number: 1, name: "VXLAN Overlays by Hand", labs: 5, thumb: t("vxlan", "var(--c-success)") }],
   "mysql-scaling-proxysql": [{ slug: "proxysql", number: 1, name: "Replicas and ProxySQL", labs: 6, thumb: t("mysql", "#F29111") }],
   "monitoring-go-prometheus": [{ slug: "go-prometheus", number: 1, name: "Instrumenting Go With Prometheus", labs: 7, thumb: t("rate()", "#E6522C") }],
+  "poridhi-lab-test": [{ slug: "test-labs", number: 1, name: "Poridhi Lab · Test labs", labs: 5, thumb: t("test") }],
   "scalable-web-scraping": [
     { slug: "async-scraping", number: 1, name: "Async Scraping in Python", labs: 8, thumb: { kind: "logos", logos: [{ key: "python", size: 40 }], glow: "#4B8BBE", alpha: 0.14 } },
     { slug: "scraping-workers", number: 2, name: "Queues, Workers and Retries", labs: 9, thumb: t("queue") },
@@ -51,7 +53,7 @@ const shortModules: Partial<Record<string, Omit<PublicModule, "quiz" | "exam" | 
 };
 
 /** Where to start sampling allModules for a topic, so the sample feels on-topic. */
-const topicOffset: Record<Topic, number> = { linux: 0, containers: 1, kubernetes: 0, cloud: 0, "system-design": 11, "ml-ai": 1, security: 13, "go-python": 4 };
+const topicOffset: Record<Topic, number> = { linux: 0, containers: 1, kubernetes: 0, cloud: 0, "system-design": 11, "ml-ai": 1, security: 13, "go-python": 4, test: 0 };
 
 export const SAMPLE_MODULES = 6;
 

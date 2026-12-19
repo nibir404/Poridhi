@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
 import { RollingText } from "@/components/motion/micro";
 import { cn } from "@/lib/cn";
-import { activationSteps, type Lab } from "@/data/lab";
+import { activationSteps as defaultSteps, type Lab } from "@/data/lab";
 import { IconCheck, IconCircle, IconCircleCheck, IconCloud, IconGlobe, IconLock, IconPower, IconSpinner, IconTerminal, PukuLogo } from "../icons";
 
 const dotGrid = "[background:radial-gradient(circle,rgba(238,238,229,0.07)_1px,transparent_1.5px)_0px_0px/20px_20px_rgb(16,17,15)]";
@@ -14,7 +14,7 @@ const cardIn = { initial: { opacity: 0, y: 16, scale: 0.98 }, animate: { opacity
 /* ------------------------------ L05.01 Locked ------------------------------ */
 
 export function LockedPane({ lab, onGetHandsOn, onKeepReading }: { lab: Lab; onGetHandsOn?: () => void; onKeepReading?: () => void }) {
-  const ghost = ["ubuntu@lab:~$ jq --version", "jq-1.7.1", "ubuntu@lab:~$ jq '.[0]' instances.json", '{ "id": "i-0a91f3c2", "state": "running" }', "ubuntu@lab:~$ █"];
+  const ghost = lab.ghost ?? ["ubuntu@lab:~$ jq --version", "jq-1.7.1", "ubuntu@lab:~$ jq '.[0]' instances.json", '{ "id": "i-0a91f3c2", "state": "running" }', "ubuntu@lab:~$ █"];
   return (
     <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-terminal p-4">
       <div aria-hidden className="absolute top-[40px] left-[40px] flex w-[820px] flex-col gap-[10px] opacity-[0.18]">
@@ -81,6 +81,15 @@ export function ReadyPane({ lab, onActivate }: { lab: Lab; onActivate: () => voi
           <h2 className="text-[20px] leading-[28px] font-medium tracking-[-0.01em] text-ink sm:text-[22px]">Activate your machine</h2>
           <p className="text-[14px] leading-[22px] text-ink-3">You get a fresh Ubuntu machine with everything this lab needs. Read the guide first if you like, nothing is running yet.</p>
         </div>
+        {lab.tools ? (
+          <div className="flex flex-wrap gap-2">
+            {lab.tools.map((t, i) => (
+              <Chip key={t} icon={i === 0 ? <IconTerminal size={13} className="text-ink" /> : t.startsWith("Puku") ? <PukuLogo width={12} height={12} /> : <IconCloud size={13} className="text-ink" />}>
+                {t}
+              </Chip>
+            ))}
+          </div>
+        ) : (
         <div className="flex flex-wrap gap-2">
           <Chip icon={<IconTerminal size={13} className="text-ink" />}>Terminal</Chip>
           <Chip icon={<PukuLogo width={12} height={12} />}>Puku editor</Chip>
@@ -88,6 +97,7 @@ export function ReadyPane({ lab, onActivate }: { lab: Lab; onActivate: () => voi
           <Chip icon={<IconCloud size={13} className="text-ink" />}>Cloud access</Chip>
           <Chip icon={<IconGlobe size={13} className="text-ink" />}>Load balancer</Chip>
         </div>
+        )}
         <div className="flex justify-between gap-3 rounded-[2px] border border-line bg-window px-4 py-[14px]">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-[12px] leading-4 text-ink-3">Machine</span>
@@ -95,7 +105,7 @@ export function ReadyPane({ lab, onActivate }: { lab: Lab; onActivate: () => voi
           </div>
           <div className="flex shrink-0 flex-col gap-1 text-right">
             <span className="text-[12px] leading-4 text-ink-3">Lab time left</span>
-            <span className="font-mono text-[13px] leading-4 text-ink">30h of 30h</span>
+            <span className="font-mono text-[13px] leading-4 text-ink">{lab.kind === "k8s" ? `${lab.labHoursLeft} of ${lab.labHoursLeft}` : "30h of 30h"}</span>
           </div>
         </div>
         <Button variant="primary" onClick={onActivate} className="group w-full gap-[10px]">
@@ -115,7 +125,7 @@ export function ReadyPane({ lab, onActivate }: { lab: Lab; onActivate: () => voi
 const TOTAL = 22;
 
 /** Steps tick in as they finish, the ring sweeps 360° every 1.2s and the pixel grid shimmers diagonally. */
-export function ActivatingPane({ onDone, startAt = 13 }: { onDone?: () => void; startAt?: number }) {
+export function ActivatingPane({ onDone, startAt = 13, steps: activationSteps = defaultSteps }: { onDone?: () => void; startAt?: number; steps?: { label: string; at: number }[] }) {
   const [t, setT] = useState(startAt);
   useEffect(() => {
     const id = setInterval(() => setT((v) => v + 0.25), 250);

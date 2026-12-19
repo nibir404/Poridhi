@@ -234,8 +234,8 @@ export function ReconnectBanner({ attempt, max, onRetry }: { attempt: number; ma
 
 /* ----------------------------- L05.17 Check results panel ----------------------------- */
 
-export function CheckResults({ running, passedAll, onAgain, onClose }: { running: boolean; passedAll: boolean; onAgain: () => void; onClose: () => void }) {
-  const list = passedAll ? checks.map((c) => ({ ...c, ok: true, detail: c.ok ? c.detail : "3 lines in names.txt" })) : checks;
+export function CheckResults({ running, passedAll, onAgain, onClose, items }: { running: boolean; passedAll: boolean; onAgain: () => void; onClose: () => void; items?: { label: string; detail: string; ok: boolean }[] }) {
+  const list = items ?? (passedAll ? checks.map((c) => ({ ...c, ok: true, detail: c.ok ? c.detail : "3 lines in names.txt" })) : checks);
   /* Results resolve one row at a time (spinner → check / cross), then the
      panel celebrates (burst) or nudges (shake). */
   const [revealed, setRevealed] = useState(running ? 0 : list.length);

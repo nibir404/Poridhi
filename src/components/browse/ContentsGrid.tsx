@@ -5,7 +5,7 @@ import { AlarmClock, CircleCheck, ClipboardCheck, Lock, Mic } from "lucide-react
 import Link from "next/link";
 import { useState } from "react";
 import { Spotlight } from "@/components/motion";
-import { allModules, getGroup, getModule, gridLabs, type GridLab } from "@/data/labgroups";
+import { allModules, getGridLabs, getGroup, getModule, TEST_GROUP, testModule, type GridLab } from "@/data/labgroups";
 import { cn } from "@/lib/cn";
 import { BrandLogo, ThumbArt } from "./logos";
 import { BackCrumb, ChipRow, HeaderStrip, SearchField, SideRail, ThinBar, ViewToggle } from "./parts";
@@ -117,10 +117,11 @@ export function ContentsGrid({ groupSlug, moduleSlug }: { groupSlug: string; mod
   const [q, setQ] = useState("");
   const base = `/app/lab-groups/${group.slug}/${mod.slug}`;
   const query = q.trim().toLowerCase();
+  const gridLabs = getGridLabs(mod.slug);
   const labs = gridLabs.filter((l) => !query || l.title.toLowerCase().includes(query));
   const searching = !!query;
 
-  const railItems = [
+  const railItems = group.slug === TEST_GROUP ? [{ value: testModule.slug, label: testModule.name, count: `0/${gridLabs.length}`, href: `${base}?state=grid` }] : [
     ...allModules.slice(0, 10).map((m) => ({
       value: m.slug,
       label: m.name,

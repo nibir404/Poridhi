@@ -17,7 +17,7 @@ export type LabDetailState = "ready" | "running" | "no-plan";
 export function LabDetails({ slug }: { slug: string }) {
   const lab = getLabDetail(slug);
   const state = useScreenState<LabDetailState>("ready");
-  const group = getGroup("kubernetes-aws-devops");
+  const group = getGroup(lab.groupSlug ?? "kubernetes-aws-devops");
   const moduleHref = `/app/lab-groups/${group.slug}/${lab.moduleSlug}?state=grid`;
 
   return (
@@ -152,7 +152,7 @@ function ActionColumn({ state, lab }: { state: LabDetailState; lab: ReturnType<t
         </div>
       </div>
 
-      <Link href={`/app/lab-groups/kubernetes-aws-devops/${lab.moduleSlug}?state=lab-preview`} className="group flex items-center gap-3 rounded-[2px] border border-line bg-card px-[18px] py-[14px] text-left transition-colors hover:border-line-strong">
+      <Link href={`/app/lab-groups/${lab.groupSlug ?? "kubernetes-aws-devops"}/${lab.moduleSlug}?state=lab-preview`} className="group flex items-center gap-3 rounded-[2px] border border-line bg-card px-[18px] py-[14px] text-left transition-colors hover:border-line-strong">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-[2px] bg-pill transition-colors group-hover:bg-accent group-hover:text-on-accent">
           <Play className="size-3.5 fill-current" />
         </span>

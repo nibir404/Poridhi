@@ -1,6 +1,8 @@
 /* Lab groups → milestones → modules → content items. Copy and numbers mirror
    Paper page "06 · Lab flow · Dark" (L01–L04, L02.1, L03.01–L03.12). */
 
+import { poridhiLabs } from "./labs/poridhi-meta";
+
 export type LogoKey =
   | "k8s"
   | "aws"
@@ -26,7 +28,8 @@ export type Topic =
   | "system-design"
   | "ml-ai"
   | "security"
-  | "go-python";
+  | "go-python"
+  | "test";
 
 export const TOPICS: { value: Topic | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -38,6 +41,7 @@ export const TOPICS: { value: Topic | "all"; label: string }[] = [
   { value: "ml-ai", label: "ML and AI" },
   { value: "security", label: "Security" },
   { value: "go-python", label: "Go and Python" },
+  { value: "test", label: "Test" },
 ];
 
 export type LabGroup = {
@@ -82,6 +86,8 @@ export const labGroups: LabGroup[] = [
     thumb: { kind: "logos", logos: [L("anthropic", 48)], glow: "#D4A27F", alpha: 0.15 },
     progress: { percent: 41, module: 5 },
   },
+  /* ---- Test: labs copied verbatim from github.com/mdtareqhasan/poridhi-lab ---- */
+  { slug: "poridhi-lab-test", name: "Poridhi Lab (test)", modules: 1, labs: "5", topic: "test", thumb: { kind: "text", text: "test", glow: "var(--c-accent)", alpha: 0.14 } },
   /* ---- Explore ---- */
   { slug: "system-design-aws", name: "System Design Labs Using AWS", modules: 20, labs: "99+", topic: "system-design", thumb: { kind: "logos", logos: [L("aws", 48), L("redis", 40)], glow: "#FF4438", alpha: 0.15 } },
   { slug: "mlops-with-cloud", name: "MLOps With Cloud", modules: 20, labs: "99+", topic: "ml-ai", thumb: { kind: "logos", logos: [L("mlflow", 46)], glow: "#0194E2", alpha: 0.18 } },
@@ -208,6 +214,7 @@ export const milestones: Milestone[] = [
 
 export const allModules = milestones.flatMap((m) => m.modules);
 export function getModule(slug: string): Module {
+  if (slug === "test-labs") return testModule;
   return allModules.find((m) => m.slug === slug) ?? allModules[0];
 }
 
@@ -242,6 +249,41 @@ export const gridLabs: GridLab[] = [
   { slug: "managing-sudo-access", number: 11, title: "Managing Sudo Access", minutes: 90, level: "Intermediate", labTime: "30h", left: "30h", launches: "0/20", thumb: bash },
 ];
 
+/* ------------------------- Poridhi Lab (test) group ------------------------- */
+
+export const TEST_GROUP = "poridhi-lab-test";
+export const TEST_MODULE = "test-labs";
+export const TEST_MODULE_HREF = `/app/lab-groups/${TEST_GROUP}/${TEST_MODULE}?state=grid`;
+
+export const testModule: Module = { slug: TEST_MODULE, number: 1, name: "Poridhi Lab · Test labs", labs: poridhiLabs.length, status: "not-started", thumb: { kind: "text", text: "test", glow: "var(--c-accent)", alpha: 0.12 } };
+export const testMilestone: Milestone = { number: 1, name: "Poridhi Lab (test)", percent: 0, modules: [testModule] };
+
+const testThumb = (kind: string): Thumb => (kind === "k8s" ? { kind: "logos", logos: [L("k8s", 40)], glow: "#326CE5", alpha: 0.16 } : { kind: "text", text: "gemini", glow: "var(--c-accent)", alpha: 0.12 });
+
+/** The five repo labs, in repo order. */
+export const testGridLabs: GridLab[] = poridhiLabs.map((l, i) => ({
+  slug: l.slug,
+  number: i + 1,
+  title: l.title,
+  minutes: l.minutes,
+  level: l.level === "Intermediate" ? "Intermediate" : "Beginner",
+  labTime: "40h",
+  left: "40h",
+  launches: "0/20",
+  thumb: testThumb(l.kind),
+  status: i === 0 ? "next" : undefined,
+}));
+
+/** Milestones shown for a lab group. The test group has its own single module. */
+export function getMilestones(groupSlug: string): Milestone[] {
+  return groupSlug === TEST_GROUP ? [testMilestone] : milestones;
+}
+
+/** Labs shown in a module's grid. */
+export function getGridLabs(moduleSlug: string): GridLab[] {
+  return moduleSlug === TEST_MODULE ? testGridLabs : gridLabs;
+}
+
 /* ---------------------------------- L04 details ------------------------------- */
 
 export type LabDetail = {
@@ -249,6 +291,8 @@ export type LabDetail = {
   number: number;
   module: string;
   moduleSlug: string;
+  /** Lab group the module belongs to (defaults to kubernetes-aws-devops). */
+  groupSlug?: string;
   title: string;
   thumbText: string;
   level: string;
@@ -284,6 +328,32 @@ export const labDetails: Record<string, LabDetail> = {
     video: "6:40",
   },
 };
+
+/* Details for the test labs: title, level, time, intro, "In this lab, you will" and step headings come from each README. */
+const k8sSummary =
+  "You get an Ubuntu machine with kubectl pointed at a two-node Kubernetes cluster. You'll create an nginx Pod with kubectl run and from a YAML manifest, watch it go from ContainerCreating to Running, then open a shell inside it with kubectl exec.";
+for (const [i, l] of poridhiLabs.entries()) {
+  const k8sLab = l.kind === "k8s";
+  labDetails[l.slug] = {
+    slug: l.slug,
+    number: i + 1,
+    module: "Poridhi Lab · Test labs",
+    moduleSlug: "test-labs",
+    groupSlug: "poridhi-lab-test",
+    title: l.title,
+    thumbText: k8sLab ? "kubectl" : "gemini",
+    level: l.level,
+    minutes: l.minutes,
+    summary: l.intro || k8sSummary,
+    outcomes: l.overview,
+    tasks: k8sLab ? ["Pod my-nginx exists", "Pod is Running 1/1", "You opened a shell in the Pod with kubectl exec", "You ran nginx -v inside the container"] : l.checklist.map((c) => (c.part ? `${c.part} · ${c.label}` : c.label)),
+    labTime: "40h",
+    left: "40h",
+    launches: "0/20",
+    machine: k8sLab ? ["Ubuntu 22.04", "kubectl 1.31", "2-node cluster", "Puku editor", "nginx:latest"] : ["Ubuntu 22.04", "Docker", "Git", "Puku editor"],
+    video: "—",
+  };
+}
 
 export function getLabDetail(slug: string): LabDetail {
   if (labDetails[slug]) return labDetails[slug];
@@ -330,6 +400,20 @@ export const moduleItems: ContentItem[] = [
   { id: "i9", type: "exam", title: "Final · Linux For DevOps", short: "Final AI exam", meta: "AI exam · 60 min" },
   { id: "i10", type: "interview", title: "AI interview · Linux For DevOps", short: "AI interview", meta: "AI interview · 45 min" },
 ];
+
+/** Roadmap items for a module. The test module lists the five repo labs, then its quiz, exams and interview. */
+export function getModuleItems(moduleSlug: string): ContentItem[] {
+  if (moduleSlug !== TEST_MODULE) return moduleItems;
+  const labs: Partial<ContentItem>[] = poridhiLabs.map((l) => ({ type: "lab", title: l.title, short: l.title, meta: `Lab · ${l.minutes} min`, labSlug: l.slug }));
+  const rest: Partial<ContentItem>[] = [
+    { type: "quiz", title: "Quiz · Poridhi Lab (test)", short: "Quiz · Test labs", meta: "MCQ · 10 questions", labSlug: undefined },
+    { type: "exam", title: "Checkpoint · Poridhi Lab (test)", short: "Checkpoint AI exam", meta: "AI exam · 45 min", labSlug: undefined },
+    { type: "quiz", title: "Quiz · Review", short: "Quiz · Review", meta: "MCQ · 12 questions", labSlug: undefined },
+    { type: "exam", title: "Final · Poridhi Lab (test)", short: "Final AI exam", meta: "AI exam · 60 min", labSlug: undefined },
+    { type: "interview", title: "AI interview · Poridhi Lab (test)", short: "AI interview", meta: "AI interview · 45 min", labSlug: undefined },
+  ];
+  return moduleItems.map((it, i) => ({ ...it, ...[...labs, ...rest][i] }));
+}
 
 /** Visual treatment of a roadmap node. */
 export type NodeTone = "done" | "active" | "ready" | "failed" | "retake" | "open" | "locked";

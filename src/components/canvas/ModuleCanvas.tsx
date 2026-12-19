@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useScreenState } from "@/components/dev/StateSwitcher";
-import { canvasStates, certificate, getGroup, getModule, milestones, moduleItems, type CanvasStateKey, type ContentItem } from "@/data/labgroups";
+import { canvasStates, certificate, getGroup, getMilestones, getModule, getModuleItems, moduleItems, type CanvasStateKey, type ContentItem } from "@/data/labgroups";
 import { cn } from "@/lib/cn";
 import { CanvasShell, NextUpBar, RailNumber, SidebarGroupRow, SidebarHeader } from "./CanvasShell";
 import { DrawCheck, ItemIcon } from "./icons";
@@ -56,7 +56,9 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
   const st = canvasStates[stateKey];
   const group = getGroup(groupSlug);
   const mod = getModule(moduleSlug);
-  const milestone = milestones.find((m) => m.modules.some((x) => x.slug === mod.slug)) ?? milestones[0];
+  const items = getModuleItems(mod.slug);
+  const groupMilestones = getMilestones(group.slug);
+  const milestone = groupMilestones.find((m) => m.modules.some((x) => x.slug === mod.slug)) ?? groupMilestones[0];
 
   const [preview, setPreview] = useState<{ open: boolean; item?: ContentItem }>({ open: !!st.preview });
   const [dialog, setDialog] = useState(!!st.dialog);
@@ -81,7 +83,7 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
       <SidebarHeader percent={st.groupPercent} />
       <div className="flex flex-col border-b border-line pt-2 pb-3">
         <SidebarGroupRow num={String(mod.number).padStart(2, "0")} label={title} count={st.count} active />
-        {moduleItems.map((it, i) => {
+        {items.map((it, i) => {
           const n = st.nodes[i];
           const current = n.side === "current";
           const dim = n.tone === "locked" || (stateKey === "no-plan" && i > 5);
@@ -127,7 +129,7 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
     "See feedback": "/exam/users-and-groups?state=review",
   };
   const NEXT_PRIMARY: Record<string, string> = {
-    "Start lab": "/lab/managing-sudo-access?state=ready",
+    "Start lab": mod.slug === "test-labs" ? `/lab/${items[0].labSlug}?state=ready` : "/lab/managing-sudo-access?state=ready",
     "Resume lab": "/lab/managing-sudo-access?state=terminal",
     "Retry lab": "/lab/managing-sudo-access?state=terminal",
     "Start exam": "/exam/users-and-groups",
@@ -140,7 +142,7 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
         ...st.next,
         secondaryHref: NEXT_SECONDARY[st.next.secondary],
         primaryHref: NEXT_PRIMARY[st.next.primary],
-        onSecondary: st.next.secondary === "What's covered" ? () => open(moduleItems[stateKey === "final-ready" ? 8 : 4]) : undefined,
+        onSecondary: st.next.secondary === "What's covered" ? () => open(items[stateKey === "final-ready" ? 8 : 4]) : undefined,
       }
     : undefined;
 
@@ -151,7 +153,7 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
         <ModuleCard state={st} label={cardLabel} title={title} summary={summary} />
       </div>
       <div className="absolute top-0 flex flex-col" style={{ left: NODE_X, width: NODE_W, gap: GAP }}>
-        {moduleItems.map((it, i) => (
+        {items.map((it, i) => (
           <RoadmapNode key={it.id + stateKey} item={it} node={st.nodes[i]} index={i} onOpen={open} onHover={setHoverIndex} />
         ))}
       </div>
@@ -169,7 +171,7 @@ export function ModuleCanvas({ groupSlug, moduleSlug }: { groupSlug: string; mod
           animate={{ scaleY: 1 }}
           transition={{ duration: 0.8, ease: EASE, delay: 0.2 }}
         />
-        {moduleItems.map((it, i) => (
+        {items.map((it, i) => (
           <div key={it.id + stateKey} className="relative">
             <span aria-hidden className={cn("absolute top-1/2 -left-[17px] h-[1.5px] w-[17px]", i === activeIndex ? "bg-accent" : "bg-ink-4/60")} />
             <RoadmapNode item={it} node={st.nodes[i]} index={i} onOpen={open} />

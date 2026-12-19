@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Spotlight } from "@/components/motion";
-import { getGroup, milestones, type Module } from "@/data/labgroups";
+import { getGroup, getMilestones, type Module } from "@/data/labgroups";
 import { cn } from "@/lib/cn";
 import { ThumbArt } from "./logos";
 import { BackCrumb, ChipRow, EmptyState, HeaderStrip, SearchField, SideRail, ThinBar, ViewToggle } from "./parts";
@@ -82,6 +82,7 @@ export function ModulesView({ groupSlug }: { groupSlug: string }) {
   const [q, setQ] = useState("");
   const base = `/app/lab-groups/${group.slug}`;
   const percent = group.progress?.percent ?? 0;
+  const milestones = getMilestones(group.slug);
 
   const query = q.trim().toLowerCase();
   const shown = milestones
@@ -90,7 +91,7 @@ export function ModulesView({ groupSlug }: { groupSlug: string }) {
     .filter((m) => m.modules.length > 0);
 
   const rail = [
-    { value: "all", label: "All modules", count: 25 },
+    { value: "all", label: "All modules", count: milestones.reduce((n, m) => n + m.modules.length, 0) },
     ...milestones.map((m) => ({ value: String(m.number), label: `${m.number} · ${m.name}`, count: m.modules.length })),
   ];
 

@@ -350,7 +350,7 @@ export function LabPassedDialog({ open, onClose, lab, onEndSession }: { open: bo
           <motion.h2 initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="text-[26px] leading-8 font-medium tracking-[-0.02em] text-ink">
             Lab passed
           </motion.h2>
-          <p className="text-[14px] leading-[18px] text-ink-3">{lab.title} · all 4 tasks checked</p>
+          <p className="text-[14px] leading-[18px] text-ink-3">{lab.title} · all {lab.tasks ?? 4} tasks checked</p>
         </div>
         <div className="flex w-full rounded-[2px] border border-line">
           <div className="flex flex-1 flex-col items-center gap-1 border-r border-line p-3 sm:p-[14px]">
@@ -367,7 +367,7 @@ export function LabPassedDialog({ open, onClose, lab, onEndSession }: { open: bo
             <span className="text-center text-[12px] leading-4 text-ink-3">lab time used</span>
           </div>
           <div className="flex flex-1 flex-col items-center gap-1 p-3 sm:p-[14px]">
-            <span className="font-mono text-[20px] leading-6 text-ink">2/11</span>
+            <span className="font-mono text-[20px] leading-6 text-ink">{lab.labsInModule ?? "2/11"}</span>
             <span className="text-center text-[12px] leading-4 text-ink-3">labs in module</span>
           </div>
         </div>
@@ -378,7 +378,7 @@ export function LabPassedDialog({ open, onClose, lab, onEndSession }: { open: bo
           </p>
         </div>
         <div className="flex w-full flex-col gap-[10px]">
-          <Link href="/lab/introduction-to-bash-scripting?state=ready" className="group inline-flex h-8 w-full items-center justify-center gap-2 rounded-[4px] bg-accent px-3 text-[14px] font-medium text-on-accent transition-[background-color,box-shadow] hover:bg-accent-hover btn-sheen active:scale-[0.98]">
+          <Link href={lab.nextLabHref ?? "/lab/introduction-to-bash-scripting?state=ready"} className="group inline-flex h-8 w-full items-center justify-center gap-2 rounded-[4px] bg-accent px-3 text-[14px] font-medium text-on-accent transition-[background-color,box-shadow] hover:bg-accent-hover btn-sheen active:scale-[0.98]">
             <span className="truncate">Next lab: {lab.nextLab}</span>
             <span className="transition-transform group-hover:translate-x-0.5">
               <IconArrowRight className="text-on-accent" />

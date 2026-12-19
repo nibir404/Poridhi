@@ -8,6 +8,13 @@ import { useToast } from "@/components/feedback/Toaster";
 import { Button, Segmented } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { getLab, guide, terminalCommands, terminalScript, type Lab, type LabState } from "@/data/lab";
+import { findLab } from "@/data/labs";
+import { evaluateK8s, k8sIntro, newK8sSim, runK8sHost, runK8sShell, type CheckItem, type ShellKind } from "@/data/labs/k8s-pod";
+import { newShell, runShell, shortPath, type ShellState } from "@/data/labs/generic-shell";
+import { MarkdownGuide, StepProgress } from "../MarkdownGuide";
+import { GuideChecklist } from "./GuideChecklist";
+import { GuideEditorPane } from "./GuideEditorPane";
+import { K8sEditorPane } from "./K8sPanes";
 import { GuidePanel } from "../GuidePanel";
 import { SplitPane } from "../SplitPane";
 import { Terminal, type TermLine } from "../Terminal";
@@ -35,6 +42,8 @@ const T = {
   cloud: { id: "cloud", kind: "cloud", label: "Cloud console", closable: true } as Tab,
 };
 const BASE = [T.terminal, T.terminal2, T.editor, T.lb];
+const K8S_BASE = [T.terminal, T.editor];
+const guideIntro: TermLine[] = [{ kind: "out", text: "Welcome to Ubuntu 22.04.4 LTS (GNU/Linux 6.5.0-1022-aws x86_64)\nType help to see the commands this lab VM understands." }];
 
 type Preset = {
   phase: Phase;
@@ -49,8 +58,8 @@ type Preset = {
   timeLeft?: number;
 };
 
-function preset(state: LabState): Preset {
-  const p: Preset = { phase: "running", tabs: BASE, active: "terminal", editorMode: "files", overlay: null, check: null, toast: false, lost: false, animate: false };
+function preset(state: LabState, base: Tab[] = BASE): Preset {
+  const p: Preset = { phase: "running", tabs: base, active: "terminal", editorMode: "files", overlay: null, check: null, toast: false, lost: false, animate: false };
   switch (state) {
     case "locked":
       return { ...p, phase: "locked" };
@@ -96,6 +105,16 @@ function preset(state: LabState): Preset {
 const tabIcon = (t: Tab) => (t.kind === "editor" ? <PukuLogo width={12} height={12} /> : t.kind === "puku-cli" ? <PukuLogo width={11} height={14} /> : undefined);
 
 const pukuCliScript: TermLine[] = [{ kind: "out", text: "Puku agent ready. Ask in plain words, or type help." }];
+const pukuCliK8s = (cmd: string) => {
+  if (cmd === "help") return "Ask things like: why is my pod ContainerCreating? · how do I get inside the pod? · explain the manifest";
+  const c = cmd.toLowerCase();
+  const tip = c.includes("creat") || c.includes("pending")
+    ? "ContainerCreating means the node is still pulling nginx:latest. Give it a few seconds, then run kubectl get pod again."
+    : c.includes("inside") || c.includes("exec") || c.includes("shell")
+      ? "Use kubectl exec -it my-nginx -- /bin/sh. Your prompt changes to root@my-nginx:/#, then try nginx -v."
+      : "Start with kubectl run my-nginx --image=nginx:latest --restart=Never --port=80, then kubectl get pod.";
+  return [{ kind: "out" as const, text: `puku › Looking at your cluster…\npuku › ${tip}` }];
+};
 const pukuCli = (cmd: string) => {
   if (cmd === "help") return "Ask things like: why is names.txt empty? · explain select() · fix report.sh";
   return [{ kind: "out" as const, text: `puku › Looking at your home folder…\npuku › ${cmd.includes("names") ? "names.txt is written by step 2. Run the jq command with > names.txt at the end." : "Try jq -r with select(.state==\"running\") and pipe the names into names.txt."}` }];
@@ -103,17 +122,24 @@ const pukuCli = (cmd: string) => {
 const term2Script: TermLine[] = [{ kind: "out", text: "Welcome to Ubuntu 22.04.4 LTS (GNU/Linux 6.5.0-1022-aws x86_64)\nLast login: Thu Dec 17 09:12:04 2026 from 10.0.4.1" }];
 const extraCommands = { ...terminalCommands, "redis-cli -h 10.0.4.21 -a $REDIS_PASSWORD": "Warning: Using a password with '-a' on the command line may not be safe.\n10.0.4.21:6379> PING\nPONG" };
 
-export function LabWorkspace({ id }: { id: string }) {
+/** `guide` is the lab README (verbatim) for README-driven labs; the server page passes it in. */
+export function LabWorkspace({ id, guide: guideMd }: { id: string; guide?: string }) {
   const state = useScreenState<LabState>("terminal");
-  const lab = useMemo(() => getLab(id), [id]);
-  return <Workspace key={state} lab={lab} state={state} />;
+  const lab = useMemo(() => findLab(id) ?? getLab(id), [id]);
+  return <Workspace key={state} lab={lab} state={state} guideMd={guideMd} />;
 }
 
-function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
+function Workspace({ lab, state, guideMd }: { lab: Lab; state: LabState; guideMd?: string }) {
   const router = useRouter();
   const toast = useToast();
   const setMini = useCallback((text: string) => void toast.success(text), [toast]);
-  const init = useMemo(() => preset(state), [state]);
+  const k8s = lab.kind === "k8s";
+  const readme = lab.kind === "guide";
+  const meta = lab.guide;
+  const md = meta && guideMd ? guideMd : null;
+  const baseTabs = k8s || readme ? K8S_BASE : BASE;
+  const moduleHref = lab.moduleHref ?? MODULE_CANVAS;
+  const init = useMemo(() => preset(state, baseTabs), [state, baseTabs]);
   const [phase, setPhase] = useState<Phase>(init.phase);
   const [tabs, setTabs] = useState<Tab[]>(init.tabs);
   const [active, setActive] = useState(init.active);
@@ -128,11 +154,48 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
   const [mobileView, setMobileView] = useState<"guide" | "work">(init.phase === "locked" ? "guide" : "work");
   const [guideHidden, setGuideHidden] = useState(false);
   const [guideExpanded, setGuideExpanded] = useState(false);
-  const [inject, setInject] = useState<{ id: number; cmd: string } | null>(null);
+  const [inject, setInject] = useState<{ id: number; cmd: string; type?: boolean } | null>(null);
   const [menuLeft, setMenuLeft] = useState<number | undefined>();
   const [animateTerm, setAnimateTerm] = useState(init.animate);
   const [left, setLeft] = useCountdown(init.timeLeft ?? lab.sessionLeftSec, phase === "running");
   const counter = useRef(3);
+
+  /* Kubernetes lab: the simulated cluster (checks read this), plus per-tab container shells. */
+  const sim = useRef(newK8sSim());
+  const [shells, setShells] = useState<Record<string, { pod: string; kind: ShellKind }>>({});
+  const shellsRef = useRef(shells);
+  const [yamlWritten, setYamlWritten] = useState(false);
+  const [checkItems, setCheckItems] = useState<CheckItem[] | null>(null);
+  const [activeStep, setActiveStep] = useState(0);
+  const setShell = (tabId: string, sh: { pod: string; kind: ShellKind } | null) => {
+    const next = { ...shellsRef.current };
+    if (sh) next[tabId] = sh;
+    else delete next[tabId];
+    shellsRef.current = next;
+    setShells(next);
+  };
+  /* README labs: a generic shell per terminal tab, plus the learner's own step checklist. */
+  const genShells = useRef<Record<string, ShellState>>({});
+  const [cwds, setCwds] = useState<Record<string, string>>({});
+  const [ticked, setTicked] = useState<boolean[]>(() => (meta?.checklist ?? []).map(() => state === "passed"));
+  const genericCommand = (tabId: string) => (cmd: string) => {
+    const sh = (genShells.current[tabId] ??= newShell(guideMd ?? ""));
+    const lines = runShell(sh, cmd);
+    if (cwds[tabId] !== sh.cwd) setCwds((c) => ({ ...c, [tabId]: sh.cwd }));
+    return lines;
+  };
+  const k8sCommand = (tabId: string) => (cmd: string) => {
+    const sh = shellsRef.current[tabId];
+    if (sh) {
+      const res = runK8sShell(sim.current, cmd, sh.pod, sh.kind);
+      if (res.exit) setShell(tabId, null);
+      return res.lines;
+    }
+    const res = runK8sHost(sim.current, cmd, Date.now());
+    if (res.shell) setShell(tabId, res.shell);
+    if (sim.current.yaml !== yamlWritten) setYamlWritten(sim.current.yaml);
+    return res.lines;
+  };
   const col = useRef<HTMLDivElement>(null);
 
   /* Session warning appears on its own at 10 minutes. */
@@ -180,12 +243,26 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
     setOverlay("new-tab");
   };
 
+  /** Guide "Run" and editor buttons: type the command into the main terminal. */
+  const runInTerminal = (cmd: string) => {
+    if (phase !== "running") return;
+    ensureTab(tabs.find((t) => t.id === "terminal") ?? T.terminal);
+    setInject({ id: Date.now(), cmd, type: true });
+  };
+
   const runCheck = () => {
     if (phase !== "running") return;
     setCheck("running");
     setMobileView("work");
     setTimeout(() => {
-      if (checkRuns === 0) {
+      if (k8s) {
+        const items = evaluateK8s(sim.current, Date.now());
+        setCheckItems(items);
+        if (items.every((c) => c.ok)) {
+          setCheck("passed");
+          setTimeout(() => setOverlay("passed"), 500);
+        } else setCheck("failed");
+      } else if (checkRuns === 0) {
         setCheck("failed");
       } else {
         setCheck("passed");
@@ -196,7 +273,7 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
   };
 
   const endSession = () => {
-    router.push(MODULE_CANVAS);
+    router.push(moduleHref);
     setOverlay(null);
     setPhase("ready");
     setCheck(null);
@@ -206,10 +283,11 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
 
   const activated = useCallback(() => {
     setPhase("running");
-    setTabs(BASE);
+    setTabs(baseTabs);
     setActive("terminal");
     setAnimateTerm(true);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseTabs]);
 
   /* --------------------------------- top bar --------------------------------- */
   const pre = phase !== "running";
@@ -256,7 +334,7 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
     ) : phase === "ready" ? (
       <ReadyPane lab={lab} onActivate={() => setPhase("activating")} />
     ) : phase === "activating" ? (
-      <ActivatingPane startAt={state === "activating" ? 13 : 0} onDone={activated} />
+      <ActivatingPane startAt={state === "activating" ? 13 : 0} onDone={activated} steps={lab.activation} />
     ) : (
       <div ref={col} className="relative flex min-h-0 flex-1 flex-col bg-terminal">
         <WorkspaceTabs
@@ -274,11 +352,13 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
         {termTabs.map((t) => (
           <div key={t.id} className={cn("min-h-0 flex-1 flex-col", t.id === active ? "flex" : "hidden")}>
             <Terminal
-              script={t.id === "terminal" ? terminalScript : t.kind === "puku-cli" ? pukuCliScript : t.id === "terminal2" ? term2Script : []}
+              script={t.id === "terminal" ? (k8s ? k8sIntro : readme ? guideIntro : terminalScript) : t.kind === "puku-cli" ? pukuCliScript : t.id === "terminal2" ? term2Script : []}
               animate={t.id === "terminal" ? animateTerm : t.id.startsWith("term-") || t.kind === "puku-cli"}
-              commands={extraCommands}
-              onCommand={t.kind === "puku-cli" ? pukuCli : undefined}
-              host={t.kind === "puku-cli" ? "puku" : "lab"}
+              commands={k8s || readme ? undefined : extraCommands}
+              onCommand={t.kind === "puku-cli" ? (k8s ? pukuCliK8s : pukuCli) : k8s ? k8sCommand(t.id) : readme ? genericCommand(t.id) : undefined}
+              host={t.kind === "puku-cli" ? "puku" : (lab.host ?? "lab")}
+              prompt={k8s && shells[t.id] ? `root@${shells[t.id].pod}:/#` : readme && cwds[t.id] && shortPath(cwds[t.id]) !== "~" ? `ubuntu@${lab.host ?? "lab"}:${shortPath(cwds[t.id])}$` : undefined}
+              nowrap={k8s || readme}
               dim={lost}
               disabled={lost}
               autoFocus={t.id === active && t.id !== "terminal"}
@@ -288,7 +368,7 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
           </div>
         ))}
         {kind === "cloud" && <CloudConsolePane />}
-        {kind === "editor" && (editorMode === "ai" ? <EditorAiPane /> : <EditorFilesPane />)}
+        {kind === "editor" && (readme ? <GuideEditorPane readme={guideMd ?? ""} /> : k8s ? <K8sEditorPane hasFile={yamlWritten} onRun={runInTerminal} canRun={phase === "running"} /> : editorMode === "ai" ? <EditorAiPane /> : <EditorFilesPane />)}
         {kind === "lb" && <PreviewPane />}
         {tabs.length === 0 && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
@@ -298,12 +378,57 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
             </Button>
           </div>
         )}
-        {showStatusBar && <StatusBar left={`${lab.machine.os.toLowerCase()} · 2 vCPU · 4 GB`} right="Lab time counts only while the VM runs" />}
-        <AnimatePresence>{check && <CheckResults running={check === "running"} passedAll={check === "passed"} onAgain={runCheck} onClose={() => setCheck(null)} />}</AnimatePresence>
+        {showStatusBar && <StatusBar left={k8s ? "ubuntu 22.04 · kubeadm v1.31.4 · 2 nodes" : readme ? "ubuntu 22.04 · docker · git · 2 vCPU · 4 GB" : `${lab.machine.os.toLowerCase()} · 2 vCPU · 4 GB`} right="Lab time counts only while the VM runs" />}
+        <AnimatePresence>
+          {check && (
+            <CheckResults
+              running={check === "running"}
+              passedAll={check === "passed"}
+              onAgain={runCheck}
+              onClose={() => setCheck(null)}
+              items={k8s ? (checkItems ?? evaluateK8s(newK8sSim(), 0)) : undefined}
+            />
+          )}
+        </AnimatePresence>
       </div>
     );
 
-  const guidePanel = (
+  const checkCard = (
+        <div className="mt-2 flex flex-col gap-3 rounded-[2px] border border-line bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-1">
+            <span className="text-[14px] leading-[18px] font-medium text-ink">Done with the steps?</span>
+            <span className="text-[13px] leading-[18px] text-ink-3">{phase === "running" ? "Puku checks your cluster: the Pod, its status and your exec session." : "Start the machine to check your work."}</span>
+          </div>
+          <Button variant="primary" disabled={phase !== "running" || check === "running"} onClick={runCheck}>
+            {check === "running" ? "Checking…" : "Check my work"}
+          </Button>
+        </div>
+  );
+
+  const guidePanel = md && meta ? (
+    <GuidePanel expanded={guideExpanded} onToggleExpand={() => setGuideExpanded((v) => !v)} subheader={meta.steps.length ? <StepProgress steps={meta.steps} active={activeStep} /> : undefined}>
+      <MarkdownGuide
+        markdown={md}
+        imageBase={meta.imageBase}
+        steps={meta.steps}
+        onRun={runInTerminal}
+        runDisabled={phase !== "running"}
+        onActiveStep={setActiveStep}
+        footer={
+          readme ? (
+            <GuideChecklist
+              items={meta.checklist}
+              ticked={ticked}
+              onToggle={(i) => setTicked((t) => t.map((v, j) => (j === i ? !v : v)))}
+              onComplete={() => setOverlay("passed")}
+            />
+          ) : (
+            checkCard
+          )
+        }
+      />
+    </GuidePanel>
+  ) : (
     <GuidePanel
       blocks={guide}
       expanded={guideExpanded}
@@ -329,8 +454,8 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-frame text-ink">
       <WorkspaceTopBar
-        crumbs={[{ label: lab.course, href: MODULE_CANVAS }]}
-        homeHref={MODULE_CANVAS}
+        crumbs={[{ label: lab.course, href: moduleHref }]}
+        homeHref={moduleHref}
         title={lab.title}
         right={
           <>
@@ -415,7 +540,7 @@ function Workspace({ lab, state }: { lab: Lab; state: LabState }) {
       <MachineDetailsDialog open={overlay === "machine"} onClose={closeOverlay} lab={lab} demoCopied={state === "machine"} />
       <IamTokenDialog open={overlay === "iam"} onClose={closeOverlay} expires={formatLeft(left).replace(" left", "")} />
       <LabPassedDialog open={overlay === "passed"} onClose={closeOverlay} lab={lab} onEndSession={() => setOverlay("end")} />
-      <EndSessionDialog open={overlay === "end"} onClose={closeOverlay} onConfirm={endSession} used={used} tasks={check === "passed" || state === "passed" ? "4/4" : "2/4"} />
+      <EndSessionDialog open={overlay === "end"} onClose={closeOverlay} onConfirm={endSession} used={used} tasks={readme ? `${ticked.filter(Boolean).length}/${ticked.length}` : k8s ? `${check === "passed" || state === "passed" ? 4 : (checkItems ?? []).filter((c) => c.ok).length}/4` : check === "passed" || state === "passed" ? "4/4" : "2/4"} />
       <SessionToast
         open={toastOpen && phase === "running"}
         minutes={Math.max(1, Math.ceil(left / 60))}

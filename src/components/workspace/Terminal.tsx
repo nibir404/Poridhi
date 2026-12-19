@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
-export type TermLine = { kind: "cmd"; text: string } | { kind: "out"; text: string } | { kind: "err"; text: string };
+/** `p` is the raw prompt the command was typed at (set when a `prompt` override was active). */
+export type TermLine = { kind: "cmd"; text: string; p?: string } | { kind: "out"; text: string } | { kind: "err"; text: string };
 
 type Props = {
   /** Lines already in the scrollback (typed out when `animate`). */
@@ -23,8 +24,12 @@ type Props = {
   autoFocus?: boolean;
   className?: string;
   ariaLabel?: string;
-  /** Run a command programmatically; change `id` to run again. */
-  inject?: { id: number; cmd: string } | null;
+  /** Run a command programmatically; change `id` to run again. `type` types it into the prompt first. */
+  inject?: { id: number; cmd: string; type?: boolean } | null;
+  /** Raw prompt override, e.g. "root@my-nginx:/#" while inside a container shell. */
+  prompt?: string;
+  /** Keep long lines (tables) on one line and scroll sideways instead of wrapping. */
+  nowrap?: boolean;
 };
 
 const TYPE_MS = 26;
@@ -40,11 +45,24 @@ export function Prompt({ user = "ubuntu", host = "lab" }: { user?: string; host?
   );
 }
 
+/** Renders a raw prompt string: "user@host" in green, the rest muted. */
+export function RawPrompt({ text }: { text: string }) {
+  const at = text.indexOf("@");
+  const colon = text.indexOf(":");
+  if (at < 0 || colon < at) return <span className="text-ink-3">{text}</span>;
+  return (
+    <>
+      <span className="text-success">{text.slice(0, colon)}</span>
+      <span className="text-ink-3">{text.slice(colon)}</span>
+    </>
+  );
+}
+
 /**
  * A fake, lightweight interactive terminal: types a scripted session, then accepts
  * input for a few demo commands (anything else → "command not found").
  */
-export function Terminal({ script = [], animate = false, commands = {}, onCommand, user = "ubuntu", host = "lab", dim, disabled, size = "md", autoFocus, className, ariaLabel = "Terminal", inject }: Props) {
+export function Terminal({ script = [], animate = false, commands = {}, onCommand, user = "ubuntu", host = "lab", dim, disabled, size = "md", autoFocus, className, ariaLabel = "Terminal", inject, prompt, nowrap }: Props) {
   const [lines, setLines] = useState<TermLine[]>(animate ? [] : script);
   const [typing, setTyping] = useState<{ i: number; chars: number } | null>(animate && script.length ? { i: 0, chars: 0 } : null);
   const [value, setValue] = useState("");
@@ -91,7 +109,7 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
 
   const run = (raw: string) => {
     const cmd = raw.trim();
-    const next: TermLine[] = [{ kind: "cmd", text: raw }];
+    const next: TermLine[] = [prompt ? { kind: "cmd", text: raw, p: prompt } : { kind: "cmd", text: raw }];
     if (cmd) setHistory((h) => [...h, cmd]);
     setHIdx(-1);
     setEcho((n) => n + 1);
@@ -150,12 +168,38 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
 
   /* Commands pushed from outside (e.g. "Run in terminal"). */
   const lastInject = useRef<number | null>(null);
+  const [autoType, setAutoType] = useState<{ cmd: string; n: number } | null>(null);
   useEffect(() => {
     if (!inject || inject.id === lastInject.current) return;
     lastInject.current = inject.id;
-    run(inject.cmd);
+    if (inject.type) {
+      setAutoType({ cmd: inject.cmd, n: 0 });
+      input.current?.focus({ preventScroll: true });
+    } else run(inject.cmd);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inject]);
+
+  /* Typed injection: the command appears in the prompt a few characters at a time, then runs. */
+  useEffect(() => {
+    if (!autoType || typing) return;
+    const { cmd, n } = autoType;
+    const t = setTimeout(
+      () => {
+        if (n >= cmd.length) {
+          setAutoType(null);
+          setValue("");
+          run(cmd);
+          return;
+        }
+        const next = Math.min(cmd.length, n + Math.max(1, Math.round(cmd.length / 28)));
+        setValue(cmd.slice(0, next));
+        setAutoType({ cmd, n: next });
+      },
+      n >= cmd.length ? 220 : 22,
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoType, typing]);
 
   const busy = !!typing;
   const text = size === "sm" ? "text-[13px] leading-[21px]" : "text-[14px] leading-[22px]";
@@ -171,7 +215,7 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
         if (window.getSelection()?.toString()) return;
         input.current?.focus({ preventScroll: true });
       }}
-      className={cn("min-h-0 flex-1 cursor-text overflow-y-auto font-mono break-all", size === "sm" ? "px-4 py-[6px]" : "px-4 py-4 sm:px-6 sm:py-[20px]", className)}
+      className={cn("min-h-0 flex-1 cursor-text overflow-y-auto font-mono", nowrap ? "overflow-x-auto" : "break-all", size === "sm" ? "px-4 py-[6px]" : "px-4 py-4 sm:px-6 sm:py-[20px]", className)}
     >
       <div className={cn("flex flex-col transition-opacity duration-500", size === "md" && "gap-[6px]", dim && "opacity-40")}>
         {lines.map((l, i) => (
@@ -180,11 +224,11 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
             initial={i >= baseline.current ? { opacity: 0, y: l.kind === "cmd" ? 0 : 4 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1], delay: l.kind === "cmd" ? 0 : 0.04 }}
-            className={cn(text, "whitespace-pre-wrap", l.kind === "cmd" ? "text-ink" : l.kind === "err" ? "text-danger" : "text-ink-3")}
+            className={cn(text, nowrap && l.kind !== "cmd" ? "w-max min-w-full whitespace-pre" : "whitespace-pre-wrap", l.kind === "cmd" ? "text-ink" : l.kind === "err" ? "text-danger" : "text-ink-3")}
           >
             {l.kind === "cmd" ? (
               <>
-                <Prompt user={user} host={host} /> {l.text}
+                {l.p ? <RawPrompt text={l.p} /> : <Prompt user={user} host={host} />} {l.text}
               </>
             ) : (
               l.text
@@ -215,7 +259,7 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
               )}
             </AnimatePresence>
             <span className={cn("relative transition-[text-shadow,filter] duration-300", focused && "[text-shadow:0_0_10px_color-mix(in_srgb,var(--c-success)_45%,transparent)]")}>
-              <Prompt user={user} host={host} />
+              {prompt ? <RawPrompt text={prompt} /> : <Prompt user={user} host={host} />}
             </span>{" "}
             <span className="relative">{value}</span>
             {!disabled && <span aria-hidden className={cn("relative ml-px inline-block h-[1.05em] w-[0.6em] translate-y-[2px]", focused ? "animate-[blink_1.1s_steps(1)_infinite] bg-ink" : "border border-ink-3")} />}
@@ -223,7 +267,7 @@ export function Terminal({ script = [], animate = false, commands = {}, onComman
               ref={input}
               value={value}
               disabled={disabled}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => !autoType && setValue(e.target.value)}
               onKeyDown={onKeyDown}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
